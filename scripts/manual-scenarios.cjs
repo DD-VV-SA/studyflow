@@ -1,7 +1,13 @@
-// 7 ручных сценариев ЛР7 (шаг 3.5) в настоящем браузере + скриншоты
+// 7 ручных сценариев ЛР7 (шаг 3.5) в настоящем браузере + скриншоты в docs/reviews/img/.
+// Нужны: запущенные бэкенд (порт 8000) и фронтенд (порт 5173), данные из scripts/seed_demo.py,
+// npm-пакет playwright. Запуск из корня проекта (Linux/macOS/WSL): node scripts/manual-scenarios.cjs
+// Сценарий 6 останавливает и снова запускает бэкенд: PYTHON — путь к python из .venv.
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
-const OUT = '/home/claude/work/studyflow/docs/reviews/img/';
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const OUT = path.join(ROOT, 'docs/reviews/img') + '/';
+const PYTHON = process.env.PYTHON || '.venv/bin/python';
 const results = [];
 const ok = (n, name, passed, note) => { results.push({ n, name, passed, note }); console.log(`${passed ? 'OK  ' : 'FAIL'} ${n}. ${name} — ${note}`); };
 
@@ -77,7 +83,7 @@ const ok = (n, name, passed, note) => { results.push({ n, name, passed, note });
   await page.reload();
   await page.waitForSelector('text=Нет связи с сервером');
   await shot('06-network-error.png');
-  execSync('cd /home/claude/work/studyflow && (nohup /home/claude/venv/bin/uvicorn backend.main:app --port 8000 > /tmp/api.log 2>&1 &)');
+  execSync(`cd ${ROOT} && (nohup ${PYTHON} -m uvicorn backend.main:app --port 8000 > /tmp/api.log 2>&1 &)`);
   await page.waitForTimeout(2500);
   await page.getByRole('button', { name: 'Повторить' }).first().click();
   await page.waitForSelector('tbody tr');
@@ -96,7 +102,7 @@ const ok = (n, name, passed, note) => { results.push({ n, name, passed, note });
   await page.keyboard.press('Escape');
 
   // 7. Пустое состояние: удаляем все задачи
-  execSync(`cd /home/claude/work/studyflow && /home/claude/venv/bin/python -c "
+  execSync(`cd ${ROOT} && ${PYTHON} -c "
 import httpx
 c = httpx.Client(base_url='http://localhost:8000')
 for t in c.get('/api/tasks', params={'limit': 100}).json(): c.delete('/api/tasks/' + t['id'])
@@ -108,6 +114,5 @@ for t in c.get('/api/tasks', params={'limit': 100}).json(): c.delete('/api/tasks
   await shot('07-empty.png');
 
   console.log('Ошибки в консоли браузера:', consoleErrors.filter((e) => !e.includes('Failed to fetch') && !e.includes('ERR_CONNECTION_REFUSED')));
-  require('fs').writeFileSync('/tmp/shots/manual-results.json', JSON.stringify(results, null, 1));
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

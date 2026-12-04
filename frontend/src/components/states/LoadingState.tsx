@@ -1,9 +1,10 @@
-// Состояние «загрузка»
+import { Spinner } from '../ui/Spinner'
+
 export function LoadingState({ text = 'Загрузка…' }: { text?: string }) {
   return (
     <div className="state" role="status" aria-live="polite">
-      <span className="spinner" aria-hidden="true" />
-      {text}
+      <Spinner />
+      <p>{text}</p>
     </div>
   )
 }

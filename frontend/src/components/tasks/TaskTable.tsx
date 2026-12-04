@@ -1,16 +1,18 @@
-// Таблица задач. Состояния загрузки, пустоты и ошибки задаются пропсами
+// Таблица задач. Загрузка, пустота и ошибка — отдельные компоненты, выбор по пропсам
 import type { Course, Task } from '../../api/types'
 import { formatDate } from '../../utils/dates'
-import { STATUS_LABELS } from '../../utils/status'
 import { EmptyState } from '../states/EmptyState'
 import { ErrorState } from '../states/ErrorState'
 import { LoadingState } from '../states/LoadingState'
+import { Button } from '../ui/Button'
+import { StatusBadge } from './StatusBadge'
 
 export interface TaskTableProps {
   tasks: Task[]
   courses: Course[]
   loading: boolean
   error: string | null
+  /** Включён ли хоть один фильтр: «ничего не найдено» и «задач нет» — разные состояния. */
   filtered: boolean
   onRetry: () => void
   onCreate: () => void
@@ -32,34 +34,42 @@ export function TaskTable(props: TaskTableProps) {
 
   const courseName = (id: string) => courses.find((course) => course.id === id)?.name ?? '—'
   return (
-    <table className="table">
-      <thead>
-        <tr>
-          <th>Название</th>
-          <th>Дисциплина</th>
-          <th>Срок</th>
-          <th>Статус</th>
-          <th aria-label="Действия" />
-        </tr>
-      </thead>
-      <tbody>
-        {tasks.map((task) => (
-          <tr key={task.id}>
-            <td>{task.title}</td>
-            <td>{courseName(task.course_id)}</td>
-            <td>{formatDate(task.due_at)}</td>
-            <td>{STATUS_LABELS[task.status]}</td>
-            <td>
-              <button type="button" onClick={() => props.onEdit(task)} aria-label={`Изменить «${task.title}»`}>
-                Изменить
-              </button>
-              <button type="button" onClick={() => props.onDelete(task)} aria-label={`Удалить «${task.title}»`}>
-                Удалить
-              </button>
-            </td>
+    <div className="table-wrap">
+      <table className="table">
+        <thead>
+          <tr>
+            <th scope="col">Название</th>
+            <th scope="col">Дисциплина</th>
+            <th scope="col">Срок</th>
+            <th scope="col">Статус</th>
+            <th scope="col">
+              <span className="visually-hidden">Действия</span>
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {tasks.map((task) => (
+            <tr key={task.id}>
+              <td>{task.title}</td>
+              <td>{courseName(task.course_id)}</td>
+              <td>{formatDate(task.due_at)}</td>
+              <td>
+                <StatusBadge task={task} />
+              </td>
+              <td>
+                <div className="table__actions">
+                  <Button size="sm" onClick={() => props.onEdit(task)} aria-label={`Изменить «${task.title}»`}>
+                    Изменить
+                  </Button>
+                  <Button size="sm" onClick={() => props.onDelete(task)} aria-label={`Удалить «${task.title}»`}>
+                    Удалить
+                  </Button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

@@ -94,3 +94,5 @@ h2 { font-size: var(--font-size-lg); margin: 0 0 var(--space-4); }
 .inline-form .field { flex: 1 1 260px; margin-bottom: 0; }
 .inline-form .btn { margin-top: 26px; }
 .muted { color: var(--color-text-muted); }
+.badges { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

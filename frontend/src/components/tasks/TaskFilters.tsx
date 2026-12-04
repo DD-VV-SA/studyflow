@@ -1,6 +1,8 @@
 // Фильтры по дисциплине и статусу (FR-005, FR-008)
 import type { Course, TaskFilter, TaskStatus } from '../../api/types'
 import { STATUSES, STATUS_LABELS } from '../../utils/status'
+import { Button } from '../ui/Button'
+import { Select } from '../ui/Select'
 
 export interface TaskFiltersProps {
   courses: Course[]
@@ -12,40 +14,22 @@ export interface TaskFiltersProps {
 export function TaskFilters({ courses, coursesLoading, value, onChange }: TaskFiltersProps) {
   return (
     <div className="filters">
-      <label>
-        Дисциплина{' '}
-        <select
-          value={value.course_id ?? ''}
-          disabled={coursesLoading}
-          onChange={(event) => onChange({ ...value, course_id: event.target.value || undefined })}
-        >
-          <option value="">{coursesLoading ? 'Загрузка…' : 'Все дисциплины'}</option>
-          {courses.map((course) => (
-            <option key={course.id} value={course.id}>
-              {course.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Статус{' '}
-        <select
-          value={value.status ?? ''}
-          onChange={(event) =>
-            onChange({ ...value, status: (event.target.value || undefined) as TaskStatus | undefined })
-          }
-        >
-          <option value="">Все статусы</option>
-          {STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {STATUS_LABELS[status]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button type="button" onClick={() => onChange({})}>
-        Сбросить
-      </button>
+      <Select
+        label="Дисциплина"
+        value={value.course_id ?? ''}
+        placeholder={coursesLoading ? 'Загрузка…' : 'Все дисциплины'}
+        disabled={coursesLoading}
+        options={courses.map((course) => ({ value: course.id, label: course.name }))}
+        onChange={(courseId) => onChange({ ...value, course_id: courseId || undefined })}
+      />
+      <Select
+        label="Статус"
+        value={value.status ?? ''}
+        placeholder="Все статусы"
+        options={STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status] }))}
+        onChange={(status) => onChange({ ...value, status: (status || undefined) as TaskStatus | undefined })}
+      />
+      <Button onClick={() => onChange({})}>Сбросить</Button>
     </div>
   )
 }

@@ -1,5 +1,6 @@
-// Состояние «пусто»: текст и, если нужно, кнопка первичного действия
-interface EmptyStateProps {
+import { Button } from '../ui/Button'
+
+export interface EmptyStateProps {
   title: string
   actionLabel?: string
   onAction?: () => void
@@ -10,9 +11,9 @@ export function EmptyState({ title, actionLabel, onAction }: EmptyStateProps) {
     <div className="state">
       <p>{title}</p>
       {actionLabel && onAction && (
-        <button type="button" onClick={onAction}>
+        <Button variant="primary" onClick={onAction}>
           {actionLabel}
-        </button>
+        </Button>
       )}
     </div>
   )

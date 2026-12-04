@@ -20,8 +20,17 @@ def test_readiness_ok_when_database_available(client):
     assert (response.status_code, response.json()) == (200, {"status": "ok", "database": "ok"})
 
 
+def test_readiness_returns_503_when_database_file_is_missing(client, tmp_path):
+    """INC-001: файл базы пропал, а readiness отвечал ok по уже открытому соединению."""
+    assert client.get("/api/health/ready").status_code == 200
+    (tmp_path / "test.db").rename(tmp_path / "moved.db")
+    response = client.get("/api/health/ready")
+    assert response.status_code == 503
+    assert response.json() == {"status": "degraded", "database": "error"}
+
+
 def test_readiness_returns_503_not_500_when_database_down(client, monkeypatch):
-    monkeypatch.setattr(health, "check_database", lambda: False)
+    monkeypatch.setattr(health, "check_database", lambda _engine: False)
     response = client.get("/api/health/ready")
     assert response.status_code == 503
     assert response.json() == {"status": "degraded", "database": "error"}

@@ -3,12 +3,13 @@
 import time
 from datetime import UTC, datetime
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy import Engine
 
 from backend.config import VERSION
-from backend.database import check_database
+from backend.database import check_database, get_engine
 
 router = APIRouter(prefix="/health", tags=["Служебные"])
 STARTED_AT = time.monotonic()
@@ -48,7 +49,7 @@ def health() -> HealthOut:
     description="200 — можно принимать запросы, 503 — база недоступна (а не 500).",
     responses={503: {"model": ReadyOut, "description": "База данных недоступна"}},
 )
-def ready() -> ReadyOut | JSONResponse:
-    if check_database():
+def ready(engine: Engine = Depends(get_engine)) -> ReadyOut | JSONResponse:
+    if check_database(engine):
         return ReadyOut(status="ok", database="ok")
     return JSONResponse(status_code=503, content={"status": "degraded", "database": "error"})

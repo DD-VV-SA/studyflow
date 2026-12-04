@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from backend.domain.models.limits import TASK_DESCRIPTION_MAX, TASK_TITLE_MAX
 from backend.schemas.common import as_utc
 
 
@@ -20,6 +21,7 @@ class TaskCreate(BaseModel):
 
     model_config = ConfigDict(
         str_strip_whitespace=True,
+        extra="forbid",  # опечатка в имени поля — 422, а не тихое «ничего не изменилось»
         json_schema_extra={
             "examples": [
                 {
@@ -32,9 +34,9 @@ class TaskCreate(BaseModel):
         },
     )
 
-    title: str = Field(min_length=1, max_length=200)
+    title: str = Field(min_length=1, max_length=TASK_TITLE_MAX)
     course_id: UUID
-    description: str | None = Field(default=None, max_length=2000)
+    description: str | None = Field(default=None, max_length=TASK_DESCRIPTION_MAX)
     due_at: datetime | None = Field(default=None, description="Срок, ISO 8601; без пояса — UTC")
 
     @field_validator("due_at")
@@ -48,12 +50,13 @@ class TaskUpdate(BaseModel):
 
     model_config = ConfigDict(
         str_strip_whitespace=True,
+        extra="forbid",  # опечатка в имени поля — 422, а не тихое «ничего не изменилось»
         json_schema_extra={"examples": [{"status": "done"}, {"due_at": "2026-12-25T18:00:00Z"}]},
     )
 
-    title: str | None = Field(default=None, min_length=1, max_length=200)
+    title: str | None = Field(default=None, min_length=1, max_length=TASK_TITLE_MAX)
     course_id: UUID | None = None
-    description: str | None = Field(default=None, max_length=2000)
+    description: str | None = Field(default=None, max_length=TASK_DESCRIPTION_MAX)
     due_at: datetime | None = None
     status: TaskStatus | None = None
 
@@ -72,9 +75,7 @@ class TaskUpdate(BaseModel):
 
 
 class TaskOut(BaseModel):
-    """Задача в ответе."""
-
-    model_config = ConfigDict(from_attributes=True)
+    """Задача в ответе. is_overdue вычисляет сервис (FR-013)."""
 
     id: UUID
     course_id: UUID
@@ -82,6 +83,7 @@ class TaskOut(BaseModel):
     description: str | None
     status: TaskStatus
     due_at: datetime | None
+    is_overdue: bool = Field(description="Срок прошёл, а задача не выполнена (FR-013)")
     created_at: datetime
     updated_at: datetime
 

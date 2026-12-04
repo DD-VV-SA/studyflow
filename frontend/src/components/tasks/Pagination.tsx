@@ -1,5 +1,7 @@
-// Пагинация по X-Total-Count (FR-007)
-interface PaginationProps {
+// Серверная пагинация по X-Total-Count (FR-007)
+import { Button } from '../ui/Button'
+
+export interface PaginationProps {
   total: number
   limit: number
   offset: number
@@ -8,24 +10,23 @@ interface PaginationProps {
 
 export function Pagination({ total, limit, offset, onChange }: PaginationProps) {
   if (total === 0) return null
-  const from = offset + 1
   const to = Math.min(offset + limit, total)
   const page = Math.floor(offset / limit) + 1
   const pages = Math.ceil(total / limit)
   return (
-    <nav className="pagination" aria-label="Страницы">
+    <nav className="pagination" aria-label="Страницы списка задач">
       <span>
-        Показано {from}–{to} из {total}
+        Показано {offset + 1}–{to} из {total}
       </span>
-      <button type="button" disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - limit))}>
+      <Button size="sm" disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - limit))}>
         ← Назад
-      </button>
+      </Button>
       <span>
         {page} / {pages}
       </span>
-      <button type="button" disabled={to >= total} onClick={() => onChange(offset + limit)}>
+      <Button size="sm" disabled={to >= total} onClick={() => onChange(offset + limit)}>
         Вперёд →
-      </button>
+      </Button>
     </nav>
   )
 }

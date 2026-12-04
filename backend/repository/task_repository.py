@@ -1,5 +1,7 @@
 """Доступ к таблице задач. Только запросы, без бизнес-правил."""
 
+from datetime import datetime
+
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
@@ -31,6 +33,29 @@ def list_tasks(
 def count_tasks(session: Session, course_id: str | None, status: str | None) -> int:
     query = _filtered(select(func.count()).select_from(Task), course_id, status)
     return session.scalar(query) or 0
+
+
+def count_by_status(session: Session) -> dict[str, int]:
+    """Число задач в каждом статусе одним запросом."""
+    query = select(Task.status, func.count()).group_by(Task.status)
+    return {status: count for status, count in session.execute(query).all()}
+
+
+def count_overdue(session: Session, now: datetime) -> int:
+    """Правило просрочки FR-013 на стороне SQL: срок строго раньше now и статус не done."""
+    query = select(func.count()).select_from(Task).where(Task.due_at < now, Task.status != "done")
+    return session.scalar(query) or 0
+
+
+def list_upcoming(session: Session, now: datetime, limit: int) -> list[Task]:
+    """Невыполненные задачи со сроком не раньше now, ближайшие первыми (FR-014)."""
+    query = (
+        select(Task)
+        .where(Task.due_at >= now, Task.status != "done")
+        .order_by(Task.due_at, Task.created_at, Task.id)
+        .limit(limit)
+    )
+    return list(session.scalars(query))
 
 
 def add(session: Session, task: Task) -> Task:

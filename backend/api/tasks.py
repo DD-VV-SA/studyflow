@@ -51,6 +51,18 @@ def create_task(data: TaskCreate, session: Session = Depends(get_session)) -> Ta
     return task_service.create_task(session, data)
 
 
+@router.get(
+    "/{task_id}",
+    response_model=TaskOut,
+    summary="Получить задачу",
+    description="FR-009. Одна задача по id.",
+    responses=error_responses(404, 422),
+)
+def get_task(task_id: UUID, session: Session = Depends(get_session)) -> TaskOut:
+    """FR-009."""
+    return task_service.get_task(session, task_id)
+
+
 @router.patch(
     "/{task_id}",
     response_model=TaskOut,

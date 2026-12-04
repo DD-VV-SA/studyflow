@@ -6,6 +6,7 @@ from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.domain.models.base import Base, new_id, utc_now
+from backend.domain.models.limits import TASK_DESCRIPTION_MAX, TASK_TITLE_MAX
 
 STATUSES = ("todo", "in_progress", "done")
 
@@ -21,8 +22,8 @@ class Task(Base):
     course_id: Mapped[str] = mapped_column(
         ForeignKey("courses.id", ondelete="RESTRICT"), nullable=False, index=True
     )
-    title: Mapped[str] = mapped_column(String(200), nullable=False)
-    description: Mapped[str | None] = mapped_column(String(2000), nullable=True)
+    title: Mapped[str] = mapped_column(String(TASK_TITLE_MAX), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(TASK_DESCRIPTION_MAX), nullable=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="todo", index=True)
     due_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utc_now)

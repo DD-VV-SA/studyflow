@@ -43,6 +43,11 @@ def add(session: Session, course: Course) -> Course:
     return course
 
 
+def update(session: Session, course: Course) -> Course:
+    session.flush()  # изменения уже в объекте; flush проверит уникальность name_key
+    return course
+
+
 def delete(session: Session, course: Course) -> None:
     session.delete(course)
     session.flush()

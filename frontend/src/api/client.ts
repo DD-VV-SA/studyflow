@@ -1,5 +1,16 @@
-// HTTP-клиент к бэкенду: таймаут, разбор ошибок {detail, code}, по методу на эндпоинт
-import type { Course, Page, Task, TaskCreate, TaskFilter, TaskUpdate } from './types'
+// HTTP-клиент к бэкенду: таймаут 10 с, разбор ошибок {detail, code}, по методу на эндпоинт
+import type {
+  ApiErrorBody,
+  Course,
+  CourseCreate,
+  CourseUpdate,
+  Page,
+  Summary,
+  Task,
+  TaskCreate,
+  TaskFilter,
+  TaskUpdate,
+} from './types'
 
 export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 const TIMEOUT_MS = 10_000
@@ -14,10 +25,12 @@ export class ApiError extends Error {
     super(message)
     this.status = status
     this.code = code
-    // коды вида title_invalid относятся к полю title
+    // коды вида title_invalid относятся к полю title (FR-015)
     this.field = code.endsWith('_invalid') ? code.slice(0, -'_invalid'.length) : null
   }
 }
+
+export const NETWORK_ERROR = 'Нет связи с сервером'
 
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
   const controller = new AbortController()
@@ -30,17 +43,27 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
       signal: controller.signal,
     })
   } catch {
-    // сеть недоступна, сервер выключен или истёк таймаут
-    throw new ApiError(0, 'network_error', 'Нет связи с сервером')
+    // сервер выключен, нет сети или истёк таймаут
+    throw new ApiError(0, 'network_error', NETWORK_ERROR)
   } finally {
     clearTimeout(timer)
   }
   if (!response.ok) {
-    const body = await response.json().catch(() => null)
+    const body = (await response.json().catch(() => null)) as ApiErrorBody | null
     const message = response.status === 404 ? 'Не найдено' : (body?.detail ?? 'Ошибка сервера')
     throw new ApiError(response.status, body?.code ?? 'unknown_error', message)
   }
   return response
+}
+
+async function json<T>(path: string, method: string, body?: unknown): Promise<T> {
+  const response = await request(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })
+  return (await response.json()) as T
+}
+
+async function page<T>(path: string): Promise<Page<T>> {
+  const response = await request(path)
+  return { items: (await response.json()) as T[], total: Number(response.headers.get('X-Total-Count') ?? 0) }
 }
 
 function query(params: Record<string, string | number | undefined>): string {
@@ -51,24 +74,29 @@ function query(params: Record<string, string | number | undefined>): string {
   return search.toString()
 }
 
-async function getPage<T>(path: string): Promise<Page<T>> {
-  const response = await request(path)
-  return { items: (await response.json()) as T[], total: Number(response.headers.get('X-Total-Count') ?? 0) }
-}
-
 export const api = {
-  listCourses: (limit = 100, offset = 0) => getPage<Course>(`/api/courses?${query({ limit, offset })}`),
+  // дисциплины
+  listCourses: (limit = 100, offset = 0) => page<Course>(`/api/courses?${query({ limit, offset })}`),
+  createCourse: (data: CourseCreate) => json<Course>('/api/courses', 'POST', data),
+  renameCourse: (id: string, data: CourseUpdate) => json<Course>(`/api/courses/${id}`, 'PATCH', data),
+  deleteCourse: async (id: string) => {
+    await request(`/api/courses/${id}`, { method: 'DELETE' })
+  },
 
+  // задачи
   listTasks: (filter: TaskFilter, limit: number, offset: number) =>
-    getPage<Task>(`/api/tasks?${query({ ...filter, limit, offset })}`),
-
-  createTask: async (data: TaskCreate): Promise<Task> =>
-    (await request('/api/tasks', { method: 'POST', body: JSON.stringify(data) })).json(),
-
-  updateTask: async (id: string, data: TaskUpdate): Promise<Task> =>
-    (await request(`/api/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(data) })).json(),
-
-  deleteTask: async (id: string): Promise<void> => {
+    page<Task>(`/api/tasks?${query({ ...filter, limit, offset })}`),
+  createTask: (data: TaskCreate) => json<Task>('/api/tasks', 'POST', data),
+  updateTask: (id: string, data: TaskUpdate) => json<Task>(`/api/tasks/${id}`, 'PATCH', data),
+  deleteTask: async (id: string) => {
     await request(`/api/tasks/${id}`, { method: 'DELETE' })
   },
+
+  // сводка
+  getSummary: () => json<Summary>('/api/summary', 'GET'),
+}
+
+/** Текст ошибки для показа пользователю. */
+export function errorMessage(error: unknown, fallback = 'Что-то пошло не так'): string {
+  return error instanceof Error ? error.message : fallback
 }

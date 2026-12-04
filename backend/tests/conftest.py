@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
-from backend.database import create_tables, get_session, make_engine
+from backend.database import create_tables, get_engine, get_session, make_engine
 from backend.main import app
 
 
@@ -34,5 +34,6 @@ def client(session_factory) -> Iterator[TestClient]:
             yield db
 
     app.dependency_overrides[get_session] = _test_session
+    app.dependency_overrides[get_engine] = lambda: session_factory.kw["bind"]
     yield TestClient(app)
     app.dependency_overrides.clear()

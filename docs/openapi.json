@@ -3,7 +3,7 @@
   "info": {
     "title": "studyflow API",
     "description": "Учебный трекер дедлайнов: дисциплины, задачи, сроки. Требования — docs/PRD.md.",
-    "version": "0.2.0"
+    "version": "1.0.0"
   },
   "paths": {
     "/api/courses": {
@@ -696,8 +696,8 @@
         "tags": [
           "Служебные"
         ],
-        "summary": "Проверка, что сервер отвечает",
-        "description": "Простейшая проверка живости процесса.",
+        "summary": "Liveness: процесс отвечает",
+        "description": "Не обращается к базе: перезапускать процесс из-за недоступной БД бессмысленно.",
         "operationId": "health_api_health_get",
         "responses": {
           "200": {
@@ -705,11 +705,39 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "type": "object",
-                  "title": "Response Health Api Health Get"
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health/ready": {
+      "get": {
+        "tags": [
+          "Служебные"
+        ],
+        "summary": "Readiness: база доступна",
+        "description": "200 — можно принимать запросы, 503 — база недоступна (а не 500).",
+        "operationId": "ready_api_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "База данных недоступна",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyOut"
                 }
               }
             }
@@ -822,6 +850,53 @@
         ],
         "title": "ErrorOut",
         "description": "Единый формат ошибки (FR-015): ровно два поля."
+      },
+      "HealthOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "uptime_seconds": {
+            "type": "number",
+            "title": "Uptime Seconds"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "uptime_seconds",
+          "timestamp"
+        ],
+        "title": "HealthOut"
+      },
+      "ReadyOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "database": {
+            "type": "string",
+            "title": "Database"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "database"
+        ],
+        "title": "ReadyOut"
       },
       "StatusCounts": {
         "properties": {

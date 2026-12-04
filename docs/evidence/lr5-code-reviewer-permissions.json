@@ -1,0 +1,37 @@
+[
+ {
+  "permission": "bash",
+  "pattern": "sudo*",
+  "action": "deny"
+ },
+ {
+  "permission": "edit",
+  "action": "deny",
+  "pattern": "*"
+ },
+ {
+  "permission": "bash",
+  "pattern": "*",
+  "action": "deny"
+ },
+ {
+  "permission": "bash",
+  "pattern": "git diff*",
+  "action": "allow"
+ },
+ {
+  "permission": "bash",
+  "pattern": "git log*",
+  "action": "allow"
+ },
+ {
+  "permission": "bash",
+  "pattern": "git show*",
+  "action": "allow"
+ },
+ {
+  "permission": "bash",
+  "pattern": "pytest*",
+  "action": "allow"
+ }
+]

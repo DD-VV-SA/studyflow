@@ -1,0 +1,67 @@
+[
+ {
+  "permission": "edit",
+  "action": "ask",
+  "pattern": "*"
+ },
+ {
+  "permission": "bash",
+  "pattern": "*",
+  "action": "ask"
+ },
+ {
+  "permission": "bash",
+  "pattern": "git status*",
+  "action": "allow"
+ },
+ {
+  "permission": "bash",
+  "pattern": "git diff*",
+  "action": "allow"
+ },
+ {
+  "permission": "bash",
+  "pattern": "git log*",
+  "action": "allow"
+ },
+ {
+  "permission": "bash",
+  "pattern": "pytest*",
+  "action": "allow"
+ },
+ {
+  "permission": "bash",
+  "pattern": "ruff*",
+  "action": "allow"
+ },
+ {
+  "permission": "bash",
+  "pattern": "npm test*",
+  "action": "allow"
+ },
+ {
+  "permission": "bash",
+  "pattern": "npm run lint*",
+  "action": "allow"
+ },
+ {
+  "permission": "bash",
+  "pattern": "rm -rf*",
+  "action": "deny"
+ },
+ {
+  "permission": "bash",
+  "pattern": "sudo*",
+  "action": "deny"
+ },
+ {
+  "permission": "external_directory",
+  "action": "deny",
+  "pattern": "*"
+ },
+ {
+  "permission": "external_directory",
+  "pattern": "/root/.local/share/opencode/tool-output/*",
+  "action": "allow"
+ }
+]

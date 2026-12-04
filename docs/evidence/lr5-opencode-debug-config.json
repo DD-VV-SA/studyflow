@@ -1,0 +1,111 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "ollama/qwen3-coder:30b",
+  "small_model": "ollama/qwen2.5-coder:7b",
+  "provider": {
+    "ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama (локально)",
+      "options": {
+        "baseURL": "http://localhost:11434/v1"
+      },
+      "models": {
+        "qwen3-coder:30b": {
+          "name": "Qwen3-Coder 30B"
+        },
+        "qwen2.5-coder:7b": {
+          "name": "Qwen2.5-Coder 7B"
+        }
+      }
+    },
+    "deepseek": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "DeepSeek",
+      "options": {
+        "baseURL": "https://api.deepseek.com",
+        "apiKey": "***"
+      },
+      "models": {
+        "deepseek-chat": {
+          "name": "DeepSeek Chat",
+          "limit": {
+            "context": 65536,
+            "output": 8192
+          }
+        }
+      }
+    }
+  },
+  "instructions": [
+    "docs/development-standards.md",
+    ".continue/rules/python-style.md"
+  ],
+  "permission": {
+    "edit": "ask",
+    "bash": {
+      "*": "ask",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git log*": "allow",
+      "pytest*": "allow",
+      "ruff*": "allow",
+      "npm test*": "allow",
+      "npm run lint*": "allow",
+      "rm -rf*": "deny",
+      "sudo*": "deny"
+    },
+    "external_directory": "deny",
+    "webfetch": "allow"
+  },
+  "formatter": true,
+  "lsp": true,
+  "agent": {
+    "plan": {
+      "temperature": 0.1,
+      "options": {},
+      "permission": {}
+    },
+    "build": {
+      "temperature": 0.2,
+      "options": {},
+      "permission": {}
+    },
+    "code-reviewer": {
+      "name": "code-reviewer",
+      "description": "Ревью кода на баги, безопасность и качество. Ничего не изменяет.",
+      "mode": "subagent",
+      "model": "ollama/qwen3-coder:30b",
+      "temperature": 0.1,
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "git diff*": "allow",
+          "git log*": "allow",
+          "git show*": "allow",
+          "pytest*": "allow"
+        }
+      },
+      "prompt": "Ты — строгий ревьюер кода проекта studyflow. Правила:\n\n- Не изменяй файлы. Только анализ и рекомендации.\n- Сначала посмотри изменения: `git diff` или `git show` для нужного коммита.\n- Проверь:\n  - SQL-инъекции (склейка строк в запросах, `text()` с f-строками);\n  - отсутствие валидации ввода (длина строк, формат дат, границы limit/offset);\n  - необработанные исключения и утечку трейсбека клиенту;\n  - N+1 запросы к базе;\n  - отсутствие тестов на новую логику;\n  - несоответствие правилам из @AGENTS.md и требованиям из @docs/PRD.md.\n- Для каждой находки: файл и строка, severity (blocker / major / minor), суть, конкретный фикс.\n- Если находок нет — так и напиши, не выдумывай проблемы.",
+      "options": {}
+    }
+  },
+  "command": {
+    "test": {
+      "description": "Прогнать тесты и разобрать падения",
+      "template": "Запусти !`pytest -q`. Разбери каждый упавший тест: причина, исправление в тесте или в коде, минимальный патч. Не меняй тест, чтобы он прошёл, — исправь причину."
+    },
+    "check": {
+      "description": "Полная проверка перед коммитом",
+      "template": "Выполни последовательно: !`ruff check .`, !`ruff format --check .`, !`pytest -q`, !`cd frontend && npx tsc --noEmit`, !`cd frontend && npm test -- --run`. По каждому шагу сообщи результат. Если что-то упало — остановись и разбери, не продолжай."
+    },
+    "feature": {
+      "description": "Создать новую фичу по требованиям из PRD",
+      "agent": "build",
+      "template": "Реализуй фичу: $ARGUMENTS\n\nОбязательные шаги:\n\n1. Прочитай @docs/PRD.md и найди соответствующее требование (FR-номер).\n   Если требования нет — спроси меня, не выдумывай.\n2. Составь план в 3–5 пунктов и покажи его ДО правок. Дождись моего «ок».\n3. Реализуй по правилам из @AGENTS.md:\n   - бэкенд: repository → service → api, бизнес-логика только в service;\n   - фронтенд: типы из @docs/openapi.json, состояния экрана из @docs/SCREENS.md.\n4. Добавь тесты: happy path + граничные случаи (пустой список, null,\n   границы диапазонов, неверный формат).\n5. Проверь: !`ruff check . && pytest -q`\n6. Если тесты упали — разберись в причине. Не меняй ожидаемые значения\n   теста, чтобы он прошёл.\n7. В конце выведи отчёт:\n   - номер FR;\n   - изменённые файлы;\n   - результат проверок;\n   - что осталось незавершённым."
+    }
+  },
+  "mode": {},
+  "plugin": [],
+  "username": "unknown"
+}

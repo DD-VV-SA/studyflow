@@ -2,10 +2,10 @@
 
 from collections.abc import Iterator
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from backend.config import DATABASE_URL
+from backend.config import settings
 from backend.domain.models import Base
 
 
@@ -21,13 +21,23 @@ def make_engine(url: str) -> Engine:
     return engine
 
 
-engine = make_engine(DATABASE_URL)
+engine = make_engine(settings.database_url)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
 def create_tables(target: Engine = engine) -> None:
     """Создаёт таблицы по моделям (миграций в проекте нет, см. AGENTS.md)."""
     Base.metadata.create_all(target)
+
+
+def check_database() -> bool:
+    """Для readiness: удаётся ли выполнить запрос к базе."""
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+        return True
+    except Exception:  # любая ошибка подключения = база не готова
+        return False
 
 
 def get_session() -> Iterator[Session]:

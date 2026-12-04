@@ -3,6 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.domain.models import Task
@@ -39,9 +40,13 @@ def _to_db_time(value: datetime | None) -> datetime | None:
     return value.replace(tzinfo=None) if value is not None else None
 
 
+def _course_missing() -> ValidationFailedError:
+    return ValidationFailedError("Поле «course_id»: такой дисциплины нет", "course_id_invalid")
+
+
 def _check_course_exists(session: Session, course_id: UUID) -> None:
     if course_repository.get(session, str(course_id)) is None:
-        raise ValidationFailedError("Поле «course_id»: такой дисциплины нет", "course_id_invalid")
+        raise _course_missing()
 
 
 def _get_or_404(session: Session, task_id: UUID) -> Task:
@@ -78,16 +83,20 @@ def create_task(session: Session, data: TaskCreate) -> TaskOut:
 
     Срок в прошлом допустим (PRD 1.1) — задача сразу будет просроченной.
     """
-    with transaction(session):
-        _check_course_exists(session, data.course_id)
-        task = Task(
-            course_id=str(data.course_id),
-            title=data.title,
-            description=data.description,
-            due_at=_to_db_time(data.due_at),
-            status=TaskStatus.todo.value,
-        )
-        task_repository.add(session, task)
+    try:
+        with transaction(session):
+            _check_course_exists(session, data.course_id)
+            task = Task(
+                course_id=str(data.course_id),
+                title=data.title,
+                description=data.description,
+                due_at=_to_db_time(data.due_at),
+                status=TaskStatus.todo.value,
+            )
+            task_repository.add(session, task)
+    except IntegrityError as error:
+        # дисциплину удалили между проверкой и вставкой — внешний ключ не даст создать «сироту»
+        raise _course_missing() from error
     return to_out(task, utc_now())
 
 

@@ -14,6 +14,7 @@ logger = logging.getLogger("studyflow")
 # понятные русские тексты для типовых ошибок Pydantic
 _MESSAGES = {
     "missing": "обязательное поле",
+    "extra_forbidden": "неизвестное поле",
     "string_too_long": "не длиннее {max_length} символов",
     "string_type": "должно быть строкой",
     "uuid_parsing": "должно быть UUID",

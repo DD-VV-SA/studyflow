@@ -20,6 +20,7 @@ class TaskCreate(BaseModel):
 
     model_config = ConfigDict(
         str_strip_whitespace=True,
+        extra="forbid",  # опечатка в имени поля — 422, а не тихое «ничего не изменилось»
         json_schema_extra={
             "examples": [
                 {
@@ -48,6 +49,7 @@ class TaskUpdate(BaseModel):
 
     model_config = ConfigDict(
         str_strip_whitespace=True,
+        extra="forbid",  # опечатка в имени поля — 422, а не тихое «ничего не изменилось»
         json_schema_extra={"examples": [{"status": "done"}, {"due_at": "2026-12-25T18:00:00Z"}]},
     )
 

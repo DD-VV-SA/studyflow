@@ -13,6 +13,7 @@ class CourseCreate(BaseModel):
 
     model_config = ConfigDict(
         str_strip_whitespace=True,
+        extra="forbid",  # опечатка в имени поля — 422, а не тихое «ничего не изменилось»
         json_schema_extra={"examples": [{"name": "Математический анализ"}]},
     )
 
@@ -23,7 +24,9 @@ class CourseUpdate(CourseCreate):
     """Тело PATCH /api/courses/{course_id} (FR-003): те же правила названия, что при создании."""
 
     model_config = ConfigDict(
-        str_strip_whitespace=True, json_schema_extra={"examples": [{"name": "Физическая культура"}]}
+        str_strip_whitespace=True,
+        extra="forbid",
+        json_schema_extra={"examples": [{"name": "Физическая культура"}]},
     )
 
 

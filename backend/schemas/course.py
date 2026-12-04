@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from backend.domain.models.limits import COURSE_NAME_MAX
 from backend.schemas.common import as_utc
 
 
@@ -17,7 +18,7 @@ class CourseCreate(BaseModel):
         json_schema_extra={"examples": [{"name": "Математический анализ"}]},
     )
 
-    name: str = Field(min_length=1, max_length=100, description="Название дисциплины")
+    name: str = Field(min_length=1, max_length=COURSE_NAME_MAX, description="Название дисциплины")
 
 
 class CourseUpdate(CourseCreate):

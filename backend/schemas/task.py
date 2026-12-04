@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from backend.domain.models.limits import TASK_DESCRIPTION_MAX, TASK_TITLE_MAX
 from backend.schemas.common import as_utc
 
 
@@ -33,9 +34,9 @@ class TaskCreate(BaseModel):
         },
     )
 
-    title: str = Field(min_length=1, max_length=200)
+    title: str = Field(min_length=1, max_length=TASK_TITLE_MAX)
     course_id: UUID
-    description: str | None = Field(default=None, max_length=2000)
+    description: str | None = Field(default=None, max_length=TASK_DESCRIPTION_MAX)
     due_at: datetime | None = Field(default=None, description="Срок, ISO 8601; без пояса — UTC")
 
     @field_validator("due_at")
@@ -53,9 +54,9 @@ class TaskUpdate(BaseModel):
         json_schema_extra={"examples": [{"status": "done"}, {"due_at": "2026-12-25T18:00:00Z"}]},
     )
 
-    title: str | None = Field(default=None, min_length=1, max_length=200)
+    title: str | None = Field(default=None, min_length=1, max_length=TASK_TITLE_MAX)
     course_id: UUID | None = None
-    description: str | None = Field(default=None, max_length=2000)
+    description: str | None = Field(default=None, max_length=TASK_DESCRIPTION_MAX)
     due_at: datetime | None = None
     status: TaskStatus | None = None
 

@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { ApiError, errorMessage } from '../../api/client'
 import type { Course, Task, TaskCreate, TaskStatus } from '../../api/types'
 import { fromLocalInput, toLocalInput } from '../../utils/dates'
+import { TASK_TITLE_MAX } from '../../utils/limits'
 import { STATUSES, STATUS_LABELS } from '../../utils/status'
 import { validateTask, type FieldErrors } from '../../utils/validation'
 import { Button } from '../ui/Button'
@@ -67,7 +68,7 @@ export function TaskForm({ courses, task, onSubmit, onCancel }: TaskFormProps) {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <Input label="Название" required value={title} onChange={setTitle} error={errors.title} hint="До 200 символов" inputRef={titleRef} />
+      <Input label="Название" required value={title} onChange={setTitle} error={errors.title} hint={`До ${TASK_TITLE_MAX} символов`} inputRef={titleRef} />
       <Select
         label="Дисциплина"
         required

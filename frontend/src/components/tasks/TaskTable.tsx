@@ -1,5 +1,6 @@
 // Таблица задач. Загрузка, пустота и ошибка — отдельные компоненты, выбор по пропсам
 import type { Course, Task } from '../../api/types'
+import { courseNames } from '../../utils/courses'
 import { formatDate } from '../../utils/dates'
 import { EmptyState } from '../states/EmptyState'
 import { ErrorState } from '../states/ErrorState'
@@ -32,7 +33,7 @@ export function TaskTable(props: TaskTableProps) {
     return <EmptyState title="Задач пока нет" actionLabel="Добавить задачу" onAction={props.onCreate} />
   }
 
-  const courseName = (id: string) => courses.find((course) => course.id === id)?.name ?? '—'
+  const names = courseNames(courses)
   return (
     <div className="table-wrap">
       <table className="table">
@@ -51,7 +52,7 @@ export function TaskTable(props: TaskTableProps) {
           {tasks.map((task) => (
             <tr key={task.id}>
               <td>{task.title}</td>
-              <td>{courseName(task.course_id)}</td>
+              <td>{names.get(task.course_id) ?? '—'}</td>
               <td>{formatDate(task.due_at)}</td>
               <td>
                 <StatusBadge task={task} />

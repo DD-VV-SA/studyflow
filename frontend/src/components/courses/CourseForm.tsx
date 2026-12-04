@@ -1,6 +1,7 @@
 // Добавление дисциплины одной строкой (FR-001)
 import { useState, type FormEvent, type Ref } from 'react'
 import { ApiError, errorMessage } from '../../api/client'
+import { validateCourseName } from '../../utils/validation'
 import { Button } from '../ui/Button'
 import { Input } from '../ui/Input'
 
@@ -17,8 +18,8 @@ export function CourseForm({ onSubmit, inputRef }: CourseFormProps) {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     const trimmed = name.trim()
-    if (!trimmed) return setError('Введите название')
-    if (trimmed.length > 100) return setError('Название — не длиннее 100 символов')
+    const invalid = validateCourseName(trimmed)
+    if (invalid) return setError(invalid)
     setSaving(true)
     setError(undefined)
     try {

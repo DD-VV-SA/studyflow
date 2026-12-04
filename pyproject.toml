@@ -1,0 +1,34 @@
+[project]
+name = "studyflow"
+version = "0.1.0"
+description = "Учебный трекер дедлайнов"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "sqlalchemy",
+    "pydantic",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["frontend"]
+
+[tool.ruff.lint]
+# E/F — ошибки и неиспользуемое, I — порядок импортов, B — частые баги, UP — современный синтаксис
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.flake8-bugbear]
+# Depends() и Query() в значениях по умолчанию — нормальная практика FastAPI
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "backend/tests"]
+pythonpath = ["."]
+addopts = "-q"
+# starlette советует httpx2, но курс использует httpx — предупреждение не мешает тестам
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]

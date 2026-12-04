@@ -1,32 +1,18 @@
-// Типы ответов API по docs/API.md. В ЛР7 их заменят типы, сгенерированные из docs/openapi.json.
-export type TaskStatus = 'todo' | 'in_progress' | 'done'
+// Короткие имена типов API. Сами типы сгенерированы из docs/openapi.json (npm run gen:api),
+// поэтому фронтенд и бэкенд не могут разойтись незаметно: tsc --noEmit сразу упадёт.
+import type { components } from './schema'
 
-export interface Course {
-  id: string
-  name: string
-  task_count: number
-  created_at: string
-}
+type Schemas = components['schemas']
 
-export interface Task {
-  id: string
-  course_id: string
-  title: string
-  description: string | null
-  status: TaskStatus
-  due_at: string | null
-  created_at: string
-  updated_at: string
-}
-
-export interface TaskCreate {
-  title: string
-  course_id: string
-  description?: string | null
-  due_at?: string | null
-}
-
-export type TaskUpdate = Partial<TaskCreate> & { status?: TaskStatus }
+export type Course = Schemas['CourseOut']
+export type CourseCreate = Schemas['CourseCreate']
+export type CourseUpdate = Schemas['CourseUpdate']
+export type Task = Schemas['TaskOut']
+export type TaskCreate = Schemas['TaskCreate']
+export type TaskUpdate = Schemas['TaskUpdate']
+export type TaskStatus = Schemas['TaskStatus']
+export type Summary = Schemas['SummaryOut']
+export type ApiErrorBody = Schemas['ErrorOut']
 
 export interface Page<T> {
   items: T[]

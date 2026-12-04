@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "gen:api": "openapi-typescript ../docs/openapi.json -o src/api/schema.ts"
   },
   "dependencies": {
     "react": "^18.3.1",

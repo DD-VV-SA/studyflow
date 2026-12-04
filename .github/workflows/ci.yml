@@ -1,0 +1,73 @@
+# CI studyflow: линт, типы, тесты, контракт, сборка образов и smoke-тест контейнера.
+# Для GitLab нужен .gitlab-ci.yml с теми же шагами (стадии lint → test → build),
+# локально всё то же самое запускает bash scripts/check.sh.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Линтер и форматирование
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Тесты с покрытием
+        run: pytest -q --no-header --cov=backend --cov-report=xml
+      - name: Контрактный тест
+        run: pytest backend/tests/test_contract.py -q --no-header
+      - name: Валидация OpenAPI
+        run: python -m openapi_spec_validator docs/openapi.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openapi-and-coverage
+          path: |
+            docs/openapi.json
+            coverage.xml
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm test -- --run
+      - name: Контраст дизайн-токенов (WCAG AA)
+        run: node ../scripts/contrast-check.mjs
+      - run: npm run build
+
+  build:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Сборка образов
+        run: |
+          docker build -t studyflow-api:${{ github.sha }} .
+          docker build -t studyflow-web:${{ github.sha }} frontend
+      - name: Smoke-тест контейнера
+        run: |
+          docker run -d --name api -p 8000:8000 -e SECRET_KEY=ci-only-secret studyflow-api:${{ github.sha }}
+          for i in $(seq 1 30); do curl -fs localhost:8000/api/health/ready && break; sleep 1; done
+          bash scripts/smoke.sh http://localhost:8000
+      - name: Контейнер не стартует без SECRET_KEY
+        run: |
+          ! docker run --rm -e SECRET_KEY= studyflow-api:${{ github.sha }} python -c "import backend.main"

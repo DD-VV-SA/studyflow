@@ -86,7 +86,6 @@ export const api = {
   // задачи
   listTasks: (filter: TaskFilter, limit: number, offset: number) =>
     page<Task>(`/api/tasks?${query({ ...filter, limit, offset })}`),
-  getTask: (id: string) => json<Task>(`/api/tasks/${id}`, 'GET'),
   createTask: (data: TaskCreate) => json<Task>('/api/tasks', 'POST', data),
   updateTask: (id: string, data: TaskUpdate) => json<Task>(`/api/tasks/${id}`, 'PATCH', data),
   deleteTask: async (id: string) => {

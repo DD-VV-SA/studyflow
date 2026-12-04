@@ -6,15 +6,15 @@ import { LoadingState } from '../components/states/LoadingState'
 import { SummaryCards } from '../components/summary/SummaryCards'
 import { UpcomingList } from '../components/summary/UpcomingList'
 import { Card } from '../components/ui/Card'
+import { useCourses } from '../hooks/useCourses'
 import { useRemote } from '../hooks/useRemote'
 
 const fetchSummary = () => api.getSummary()
-const fetchCourses = () => api.listCourses()
 const NO_PARAMS = null
 
 export function SummaryPage() {
   const summary = useRemote(fetchSummary, NO_PARAMS)
-  const courses = useRemote(fetchCourses, NO_PARAMS)
+  const courses = useCourses()
 
   let content
   if (summary.loading) content = <LoadingState text="Загрузка сводки…" />

@@ -10,6 +10,7 @@ import { TaskTable } from '../components/tasks/TaskTable'
 import { Button } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { Modal } from '../components/ui/Modal'
+import { useCourses } from '../hooks/useCourses'
 import { useRemote } from '../hooks/useRemote'
 
 export const PAGE_SIZE = 20
@@ -20,13 +21,11 @@ interface TasksQuery {
 }
 
 const fetchTasks = (q: TasksQuery) => api.listTasks(q.filter, PAGE_SIZE, q.offset)
-const fetchCourses = () => api.listCourses()
-const NO_PARAMS = null
 
 export function TasksPage({ onOpenCourses }: { onOpenCourses: () => void }) {
   const [query, setQuery] = useState<TasksQuery>({ filter: {}, offset: 0 })
   const tasks = useRemote(fetchTasks, query)
-  const courses = useRemote(fetchCourses, NO_PARAMS)
+  const courses = useCourses()
   const [editing, setEditing] = useState<Task | 'new' | null>(null)
   const [deleting, setDeleting] = useState<Task | null>(null)
 

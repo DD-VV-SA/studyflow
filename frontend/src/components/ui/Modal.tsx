@@ -26,14 +26,20 @@ export function Modal({ open, title, onClose, children, role = 'dialog', classNa
     return () => previous?.focus()
   }, [open])
 
+  useEffect(() => {
+    if (!open) return
+    // Esc слушаем на всём документе: если кнопка в окне стала disabled (loading),
+    // браузер уводит фокус на body, и обработчик на самом окне уже не срабатывает
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [open, onClose])
+
   if (!open) return null
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') {
-      event.stopPropagation()
-      onClose()
-      return
-    }
     if (event.key !== 'Tab' || !dialogRef.current) return
     const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => !el.hasAttribute('disabled'))
     if (items.length === 0) return

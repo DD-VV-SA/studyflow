@@ -31,6 +31,14 @@ describe('Modal', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('закрывается по Esc, даже если фокус ушёл из окна (кнопка стала disabled)', async () => {
+    const onClose = renderModal(true)
+    ;(document.activeElement as HTMLElement).blur()
+    expect(document.body).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('закрывается по клику на фон, но не по клику внутри', async () => {
     const onClose = renderModal(true)
     await userEvent.click(screen.getByLabelText('Первое поле'))

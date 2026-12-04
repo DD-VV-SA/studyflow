@@ -72,9 +72,7 @@ class TaskUpdate(BaseModel):
 
 
 class TaskOut(BaseModel):
-    """Задача в ответе."""
-
-    model_config = ConfigDict(from_attributes=True)
+    """Задача в ответе. is_overdue вычисляет сервис (FR-013)."""
 
     id: UUID
     course_id: UUID
@@ -82,6 +80,7 @@ class TaskOut(BaseModel):
     description: str | None
     status: TaskStatus
     due_at: datetime | None
+    is_overdue: bool = Field(description="Срок прошёл, а задача не выполнена (FR-013)")
     created_at: datetime
     updated_at: datetime
 

@@ -19,6 +19,14 @@ class CourseCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100, description="Название дисциплины")
 
 
+class CourseUpdate(CourseCreate):
+    """Тело PATCH /api/courses/{course_id} (FR-003): те же правила названия, что при создании."""
+
+    model_config = ConfigDict(
+        str_strip_whitespace=True, json_schema_extra={"examples": [{"name": "Физическая культура"}]}
+    )
+
+
 class CourseOut(BaseModel):
     """Дисциплина в ответе."""
 

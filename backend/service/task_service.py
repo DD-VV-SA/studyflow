@@ -1,4 +1,4 @@
-"""Бизнес-логика задач (FR-005 – FR-012)."""
+"""Бизнес-логика задач (FR-005 – FR-013)."""
 
 from datetime import datetime
 from uuid import UUID
@@ -12,6 +12,26 @@ from backend.repository import course_repository, task_repository
 from backend.schemas.task import TaskCreate, TaskOut, TaskStatus, TaskUpdate
 from backend.service.pagination import check_page
 from backend.service.transaction import transaction
+
+
+def is_overdue(task: Task, now: datetime) -> bool:
+    """FR-013: просрочена, если срок строго раньше now и задача не выполнена."""
+    return task.due_at is not None and task.status != TaskStatus.done and task.due_at < now
+
+
+def to_out(task: Task, now: datetime) -> TaskOut:
+    """Задача для ответа API вместе с вычисленным признаком просрочки."""
+    return TaskOut(
+        id=task.id,
+        course_id=task.course_id,
+        title=task.title,
+        description=task.description,
+        status=task.status,
+        due_at=task.due_at,
+        is_overdue=is_overdue(task, now),
+        created_at=task.created_at,
+        updated_at=task.updated_at,
+    )
 
 
 def _to_db_time(value: datetime | None) -> datetime | None:
@@ -44,11 +64,20 @@ def list_tasks(
     status_value = status.value if status is not None else None
     tasks = task_repository.list_tasks(session, course, status_value, limit, offset)
     total = task_repository.count_tasks(session, course, status_value)
-    return [TaskOut.model_validate(task) for task in tasks], total
+    now = utc_now()
+    return [to_out(task, now) for task in tasks], total
+
+
+def get_task(session: Session, task_id: UUID) -> TaskOut:
+    """FR-009: одна задача; нет такой — 404."""
+    return to_out(_get_or_404(session, task_id), utc_now())
 
 
 def create_task(session: Session, data: TaskCreate) -> TaskOut:
-    """FR-006: создать задачу в существующей дисциплине, статус по умолчанию todo."""
+    """FR-006: создать задачу в существующей дисциплине, статус по умолчанию todo.
+
+    Срок в прошлом допустим (PRD 1.1) — задача сразу будет просроченной.
+    """
     with transaction(session):
         _check_course_exists(session, data.course_id)
         task = Task(
@@ -59,7 +88,7 @@ def create_task(session: Session, data: TaskCreate) -> TaskOut:
             status=TaskStatus.todo.value,
         )
         task_repository.add(session, task)
-    return TaskOut.model_validate(task)
+    return to_out(task, utc_now())
 
 
 def update_task(session: Session, task_id: UUID, data: TaskUpdate) -> TaskOut:
@@ -67,19 +96,18 @@ def update_task(session: Session, task_id: UUID, data: TaskUpdate) -> TaskOut:
     changes = data.model_dump(exclude_unset=True)
     with transaction(session):
         task = _get_or_404(session, task_id)
-        if not changes:
-            return TaskOut.model_validate(task)
-        if "course_id" in changes:
-            _check_course_exists(session, changes["course_id"])
-            changes["course_id"] = str(changes["course_id"])
-        if "due_at" in changes:
-            changes["due_at"] = _to_db_time(changes["due_at"])
-        if "status" in changes:
-            changes["status"] = changes["status"].value
-        for field, value in changes.items():
-            setattr(task, field, value)
-        task.updated_at = utc_now()
-    return TaskOut.model_validate(task)
+        if changes:
+            if "course_id" in changes:
+                _check_course_exists(session, changes["course_id"])
+                changes["course_id"] = str(changes["course_id"])
+            if "due_at" in changes:
+                changes["due_at"] = _to_db_time(changes["due_at"])
+            if "status" in changes:
+                changes["status"] = changes["status"].value
+            for field, value in changes.items():
+                setattr(task, field, value)
+            task.updated_at = utc_now()
+    return to_out(task, utc_now())
 
 
 def delete_task(session: Session, task_id: UUID) -> None:

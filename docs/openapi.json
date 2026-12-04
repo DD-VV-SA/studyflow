@@ -150,6 +150,88 @@
       }
     },
     "/api/courses/{course_id}": {
+      "patch": {
+        "tags": [
+          "Дисциплины"
+        ],
+        "summary": "Переименовать дисциплину",
+        "description": "FR-003. Правила названия как при создании; занятое название — 409.",
+        "operationId": "rename_course_api_courses__course_id__patch",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Course Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourseUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ресурс не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт с текущим состоянием данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка валидации входных данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка сервера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "Дисциплины"
@@ -387,6 +469,68 @@
       }
     },
     "/api/tasks/{task_id}": {
+      "get": {
+        "tags": [
+          "Задачи"
+        ],
+        "summary": "Получить задачу",
+        "description": "FR-009. Одна задача по id.",
+        "operationId": "get_task_api_tasks__task_id__get",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ресурс не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка валидации входных данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка сервера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
       "patch": {
         "tags": [
           "Задачи"
@@ -515,6 +659,38 @@
         }
       }
     },
+    "/api/summary": {
+      "get": {
+        "tags": [
+          "Сводка"
+        ],
+        "summary": "Сводка по срокам",
+        "description": "FR-014. Счётчики по статусам, число просроченных, до 5 ближайших сроков.",
+        "operationId": "get_summary_api_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка сервера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "tags": [
@@ -598,6 +774,28 @@
         "title": "CourseOut",
         "description": "Дисциплина в ответе."
       },
+      "CourseUpdate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "description": "Название дисциплины"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CourseUpdate",
+        "description": "Тело PATCH /api/courses/{course_id} (FR-003): те же правила названия, что при создании.",
+        "examples": [
+          {
+            "name": "Физическая культура"
+          }
+        ]
+      },
       "ErrorOut": {
         "properties": {
           "detail": {
@@ -622,6 +820,62 @@
         ],
         "title": "ErrorOut",
         "description": "Единый формат ошибки (FR-015): ровно два поля."
+      },
+      "StatusCounts": {
+        "properties": {
+          "todo": {
+            "type": "integer",
+            "title": "Todo"
+          },
+          "in_progress": {
+            "type": "integer",
+            "title": "In Progress"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          }
+        },
+        "type": "object",
+        "required": [
+          "todo",
+          "in_progress",
+          "done"
+        ],
+        "title": "StatusCounts"
+      },
+      "SummaryOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Всего задач"
+          },
+          "by_status": {
+            "$ref": "#/components/schemas/StatusCounts"
+          },
+          "overdue": {
+            "type": "integer",
+            "title": "Overdue",
+            "description": "Просрочено: срок прошёл, статус не done"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/TaskOut"
+            },
+            "type": "array",
+            "title": "Upcoming",
+            "description": "До 5 невыполненных задач с ближайшим сроком"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "by_status",
+          "overdue",
+          "upcoming"
+        ],
+        "title": "SummaryOut"
       },
       "TaskCreate": {
         "properties": {
@@ -720,6 +974,11 @@
             ],
             "title": "Due At"
           },
+          "is_overdue": {
+            "type": "boolean",
+            "title": "Is Overdue",
+            "description": "Срок прошёл, а задача не выполнена (FR-013)"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -739,11 +998,12 @@
           "description",
           "status",
           "due_at",
+          "is_overdue",
           "created_at",
           "updated_at"
         ],
         "title": "TaskOut",
-        "description": "Задача в ответе."
+        "description": "Задача в ответе. is_overdue вычисляет сервис (FR-013)."
       },
       "TaskStatus": {
         "type": "string",

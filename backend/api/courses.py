@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from backend.api.responses import TOTAL_COUNT_HEADER, error_responses
 from backend.database import get_session
-from backend.schemas.course import CourseCreate, CourseOut
+from backend.schemas.course import CourseCreate, CourseOut, CourseUpdate
 from backend.service import course_service
 from backend.service.pagination import DEFAULT_LIMIT, MAX_LIMIT
 
@@ -44,6 +44,20 @@ def list_courses(
 def create_course(data: CourseCreate, session: Session = Depends(get_session)) -> CourseOut:
     """FR-001."""
     return course_service.create_course(session, data)
+
+
+@router.patch(
+    "/{course_id}",
+    response_model=CourseOut,
+    summary="Переименовать дисциплину",
+    description="FR-003. Правила названия как при создании; занятое название — 409.",
+    responses=error_responses(404, 409, 422),
+)
+def rename_course(
+    course_id: UUID, data: CourseUpdate, session: Session = Depends(get_session)
+) -> CourseOut:
+    """FR-003."""
+    return course_service.rename_course(session, course_id, data)
 
 
 @router.delete(

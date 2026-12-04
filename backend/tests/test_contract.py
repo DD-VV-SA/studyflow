@@ -83,10 +83,10 @@ def test_operation_matches_spec(client, ids, path: str, method: str) -> None:
 
 
 @pytest.mark.parametrize(("path", "method"), [(p, m) for p, m in OPERATIONS if "{" in p])
-def test_unknown_id_returns_404(client, path: str, method: str) -> None:
+def test_unknown_id_returns_404(client, ids, path: str, method: str) -> None:
     url = path.format(course_id=uuid.uuid4(), task_id=uuid.uuid4())
-    body = {} if method == "patch" else None
-    response = client.request(method, url, json=body)
+    # тело — валидный пример из спецификации, иначе 422 сработает раньше 404
+    response = client.request(method, url, json=example_body(path, method, ids))
     assert response.status_code == 404
     assert response.json()["code"].endswith("_not_found")
     check_body(path, method, response)
@@ -102,10 +102,13 @@ def test_invalid_body_returns_422(client, ids, path: str, method: str) -> None:
     check_body(path, method, response)
 
 
-@pytest.mark.parametrize("path", [p for p, m in OPERATIONS if m == "get" and "{" not in p])
+def has_limit(path: str) -> bool:
+    parameters = SPEC["paths"][path]["get"].get("parameters", [])
+    return any(parameter["name"] == "limit" for parameter in parameters)
+
+
+@pytest.mark.parametrize("path", [p for p, m in OPERATIONS if m == "get" and has_limit(p)])
 def test_list_limit_over_100_returns_422(client, path: str) -> None:
-    if path == "/api/health":
-        pytest.skip("у health нет пагинации")
     response = client.get(path, params={"limit": 101})
     assert response.status_code == 422
     assert response.json() == {

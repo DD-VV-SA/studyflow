@@ -1,0 +1,76 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  "model": "ollama/qwen3-coder:30b",
+  "small_model": "ollama/qwen2.5-coder:7b",
+
+  "provider": {
+    "ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama (локально)",
+      "options": {
+        "baseURL": "http://localhost:11434/v1"
+      },
+      "models": {
+        "qwen3-coder:30b": { "name": "Qwen3-Coder 30B" },
+        "qwen2.5-coder:7b": { "name": "Qwen2.5-Coder 7B" }
+      }
+    },
+    "deepseek": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "DeepSeek",
+      "options": {
+        "baseURL": "https://api.deepseek.com",
+        "apiKey": "{env:DEEPSEEK_API_KEY}"
+      },
+      "models": {
+        "deepseek-chat": {
+          "name": "DeepSeek Chat",
+          "limit": { "context": 65536, "output": 8192 }
+        }
+      }
+    }
+  },
+
+  "instructions": [
+    "docs/development-standards.md",
+    ".continue/rules/python-style.md"
+  ],
+
+  "permission": {
+    "edit": "ask",
+    "bash": {
+      "*": "ask",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git log*": "allow",
+      "pytest*": "allow",
+      "ruff*": "allow",
+      "npm test*": "allow",
+      "npm run lint*": "allow",
+      "rm -rf*": "deny",
+      "sudo*": "deny"
+    },
+    "external_directory": "deny",
+    "webfetch": "allow"
+  },
+
+  "formatter": true,
+  "lsp": true,
+
+  "agent": {
+    "plan": { "temperature": 0.1 },
+    "build": { "temperature": 0.2 }
+  },
+
+  "command": {
+    "test": {
+      "description": "Прогнать тесты и разобрать падения",
+      "template": "Запусти !`pytest -q`. Разбери каждый упавший тест: причина, исправление в тесте или в коде, минимальный патч. Не меняй тест, чтобы он прошёл, — исправь причину."
+    },
+    "check": {
+      "description": "Полная проверка перед коммитом",
+      "template": "Выполни последовательно: !`ruff check .`, !`ruff format --check .`, !`pytest -q`, !`cd frontend && npx tsc --noEmit`, !`cd frontend && npm test -- --run`. По каждому шагу сообщи результат. Если что-то упало — остановись и разбери, не продолжай."
+    }
+  }
+}

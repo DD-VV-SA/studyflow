@@ -1,11 +1,15 @@
-"""Общий роутер /api. Сюда подключаются роутеры отдельных ресурсов."""
+"""Общий роутер /api: собирает роутеры ресурсов."""
 
 from fastapi import APIRouter
 
+from backend.api import courses, tasks
+
 api_router = APIRouter(prefix="/api")
+api_router.include_router(courses.router)
+api_router.include_router(tasks.router)
 
 
-@api_router.get("/health", summary="Проверка, что сервер отвечает")
+@api_router.get("/health", summary="Проверка, что сервер отвечает", tags=["Служебные"])
 def health() -> dict[str, str]:
     """Простейшая проверка живости процесса."""
     return {"status": "ok"}

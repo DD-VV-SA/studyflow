@@ -1,0 +1,33 @@
+"""Схемы дисциплин (FR-001 – FR-004)."""
+
+from datetime import datetime
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from backend.schemas.common import as_utc
+
+
+class CourseCreate(BaseModel):
+    """Тело POST /api/courses. Пробелы по краям обрезаются до проверки длины."""
+
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        json_schema_extra={"examples": [{"name": "Математический анализ"}]},
+    )
+
+    name: str = Field(min_length=1, max_length=100, description="Название дисциплины")
+
+
+class CourseOut(BaseModel):
+    """Дисциплина в ответе."""
+
+    id: UUID
+    name: str
+    task_count: int = Field(description="Число задач дисциплины")
+    created_at: datetime
+
+    @field_validator("created_at")
+    @classmethod
+    def _to_utc(cls, value: datetime) -> datetime:
+        return as_utc(value)

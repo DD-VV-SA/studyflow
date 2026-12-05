@@ -1,5 +1,7 @@
 # studyflow — учебный трекер дедлайнов
 
+[![CI](https://github.com/DD-VV-SA/studyflow/actions/workflows/ci.yml/badge.svg)](https://github.com/DD-VV-SA/studyflow/actions/workflows/ci.yml)
+
 Веб-приложение, в котором студент ведёт дисциплины и учебные задачи с дедлайнами,
 отслеживает статус выполнения и видит сводку по срокам. Сквозной проект лабораторных
 работ № 5–8 «Разработка ПО с использованием генеративных ИИ» (OpenCode).

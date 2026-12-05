@@ -10,6 +10,10 @@
   (`docs/prompts.md`, `docs/experiment.md`, `docs/reviews/lr8-triage.md`), скрипт проверки по эталону
   `scripts/experiment_check.py`.
 
+### Fixed
+- Тест readiness (INC-001) падал на Windows: открытый файл SQLite нельзя переместить
+  (WinError 32). Перед переносом файла на Windows тест закрывает соединения пула.
+
 ### Changed
 - Фильтры экрана «Задачи» сбрасываются при переходе на другую вкладку — разобрано в
   `docs/reviews/lr8-triage.md`, требует решения по PRD (кандидат в Should следующей версии).

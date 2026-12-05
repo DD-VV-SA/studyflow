@@ -1,6 +1,7 @@
 """Health-check, X-Request-ID и логи без персональных данных (ЛР8, часть 2)."""
 
 import logging
+import sys
 
 from backend.api import health
 
@@ -20,9 +21,13 @@ def test_readiness_ok_when_database_available(client):
     assert (response.status_code, response.json()) == (200, {"status": "ok", "database": "ok"})
 
 
-def test_readiness_returns_503_when_database_file_is_missing(client, tmp_path):
+def test_readiness_returns_503_when_database_file_is_missing(client, session_factory, tmp_path):
     """INC-001: файл базы пропал, а readiness отвечал ok по уже открытому соединению."""
     assert client.get("/api/health/ready").status_code == 200
+    if sys.platform == "win32":
+        # Windows не даёт переместить открытый файл — сначала закрываем соединения пула.
+        # На Linux и в CI соединение остаётся открытым, как в самом инциденте.
+        session_factory.kw["bind"].dispose()
     (tmp_path / "test.db").rename(tmp_path / "moved.db")
     response = client.get("/api/health/ready")
     assert response.status_code == 503

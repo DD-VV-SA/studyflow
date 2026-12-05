@@ -10,6 +10,10 @@
   (`docs/prompts.md`, `docs/experiment.md`, `docs/reviews/lr8-triage.md`), скрипт проверки по эталону
   `scripts/experiment_check.py`.
 
+### Removed
+- `docs/Отчёт_ЛР5-8.md` убран из репозитория по решению автора, отчёт сдаётся отдельно.
+  Прежние версии остаются в истории git.
+
 ### Fixed
 - Тест readiness (INC-001) падал на Windows: открытый файл SQLite нельзя переместить
   (WinError 32). Перед переносом файла на Windows тест закрывает соединения пула.

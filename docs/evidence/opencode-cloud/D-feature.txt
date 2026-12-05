@@ -1,0 +1,16 @@
+frontend/src/components/tasks/TaskFilters.tsx:19:        value={value.course_id ?? ''}
+frontend/src/components/tasks/TaskFilters.tsx:23:        onChange={(courseId) => onChange({ ...value, course_id: courseId || undefined })}
+## План
+Требование найдено: **FR-005** «Фильтрация задач по дисциплине» (PRD, раздел 4). Связанные — FR-007 (пагинация/сортировка) и FR-008 (фильтр по статусу).
+Проверил код: эндпоинт **уже реализован** — `backend/api/tasks.py:26`, `backend/service/task_service.py:56`, `backend/repository/task_repository.py:20`; на фронтенде есть `TaskFilter.course_id` и `api.listTasks`. Поэтому дублировать реализацию не нужно.
+Предлагаю такой план:
+1. Не менять рабочий код без необходимости; сверить поведение с FR-005.
+2. Добавить недостающие **API-тесты** в `backend/tests/test_api.py`:
+   - happy path: `GET /api/tasks?course_id=C` возвращает только задачи C и `X-Total-Count`;
+   - несуществующий UUID → 200 и `[]`;
+   - `course_id` не передан (null) → все задачи;
+   - неверный формат UUID → 422 `course_id_invalid`.
+3. При необходимости поправить обработку query-параметра, не трогая ожидаемые значения тестов.
+4. Прогнать `ruff check . && ruff format --check . && pytest -q`.
+5. Вывести отчёт: FR, файлы, результаты проверок, что осталось.
+Если тесты уже покрывают эти случаи — ограничусь проверкой и отчётом без правок. Подтвердите «ок».

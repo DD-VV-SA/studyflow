@@ -1,0 +1,11 @@
+> build · mimo-v2.6-flash-free
+✱ Grep "X-Total-Count|limit.*100|offset" in backend · 39 matches
+✱ Grep "detail|code" in backend/errors.py · 62 matches
+**Пагинация** (`backend/service/pagination.py`, FR-007):
+- Query-параметры `limit` (по умолчанию 20, допустимо 1..100) и `offset` (≥ 0).
+- `limit > 100` или `offset < 0` → 422 с кодами `limit_invalid` / `offset_invalid`, без тихого усечения.
+- `offset` за пределами выборки → пустой список `[]`, не ошибка.
+- Общее число записей — в заголовке `X-Total-Count` (открыт через CORS в `main.py:78`).
+**Формат ошибок** (`backend/error_handlers.py`, FR-015, `backend/errors.py`):
+- Ровно два поля: `{"detail": "…по-русски…", "code": "…machine_readable…"}`.
+- Исключения сервисов (`NotFoundError` 404, `ConflictError` 409, `ValidationFailedError` 422, `AppError` 400) → единый JSON; 500 и необработанные случаи тоже в этом формате, без трейсбеков.

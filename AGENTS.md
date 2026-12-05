@@ -13,12 +13,12 @@
 - Установка зависимостей фронтенда: `cd frontend && npm install`
 - Запуск бэкенда: `uvicorn backend.main:app --reload --port 8000`
 - Запуск фронтенда: `cd frontend && npm run dev`
-- Тесты бэкенда: `pytest -q`
-- Тесты фронтенда: `cd frontend && npm test -- --run`
+- Тесты бэкенда: `pytest -q`; один тест — `pytest backend/tests/test_service.py::имя_теста -q`
+- Тесты фронтенда: `cd frontend && npm test -- --run`; один файл — `npm test -- --run src/pages/__tests__/TasksPage.test.tsx`
 - Линтер бэкенда: `ruff check . && ruff format --check .`
 - Линтер фронтенда: `cd frontend && npm run lint`
 - Проверка типов фронтенда: `cd frontend && npx tsc --noEmit`
-- Проверка перед коммитом: `ruff check . && pytest -q`
+- Проверка перед коммитом — всё, что проверяет CI: `bash scripts/check.sh`
 
 ## 2. Структура проекта
 

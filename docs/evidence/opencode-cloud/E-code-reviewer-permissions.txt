@@ -1,0 +1,27 @@
+pattern="git log --oneline -5" bash action.pattern="git log*" action.action=allow
+pattern="echo \"---\"" bash action.pattern=* action.action=deny
+pattern="git status --short" bash action.pattern=* action.action=deny
+pattern="git log --oneline -5" bash action.pattern="git log*" action.action=allow
+pattern="git show --stat HEAD" bash action.pattern="git show*" action.action=allow
+pattern="git show HEAD" bash action.pattern="git show*" action.action=allow
+pattern="FR-\\d{3}" * action.action=allow
+pattern="extra\\s*=\\s*\"forbid\"|extra\\s*=\\s*'forbid'" * action.action=allow
+pattern="document\\.addEventListener\\(\"keydown\"|keydown" * action.action=allow
+pattern="pytest -q" bash action.pattern=pytest* action.action=allow
+pattern="ls -la .continue" bash action.pattern=* action.action=deny
+pattern="^\\| \\d+ \\|" * action.action=allow
+pattern="git show lr5 -s --oneline" bash action.pattern="git show*" action.action=allow
+pattern="git show spec-ready -s --oneline" bash action.pattern="git show*" action.action=allow
+pattern="^def test_" * action.action=allow
+pattern="^\\| \\d+ \\|" * action.action=allow
+pattern="pytest backend/tests/test_service.py -q" bash action.pattern=pytest* action.action=allow
+pattern="pytest backend/tests/test_contract.py -q" bash action.pattern=pytest* action.action=allow
+pattern="npm test -- --run" bash action.pattern=* action.action=deny
+pattern="^    \"/api/" * action.action=allow
+pattern="pytest --cov=backend -q" bash action.pattern=pytest* action.action=allow
+pattern="^\\s*(it|test)\\(" * action.action=allow
+pattern="pytest backend/tests/test_api.py -q" bash action.pattern=pytest* action.action=allow
+pattern="python:?3?\\.\\d+|python-version" * action.action=allow
+pattern="sk-[A-Za-z0-9]{16,}|api[_-]?key[\"']?\\s*[:=]\\s*[\"'][A-Za-z0-9_\\-]{12,}" * action.action=allow
+pattern="git show lr8 -s --oneline" bash action.pattern="git show*" action.action=allow
+pattern="Won't|^\\d+\\. |^\\- " * action.action=allow

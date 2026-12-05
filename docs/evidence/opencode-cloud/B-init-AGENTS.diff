@@ -1,0 +1,164 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 94c6c4c..4870b6b 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -1,95 +1,79 @@
+ # Правила проекта studyflow
+ 
+-Этот файл — постоянный контекст агента. Всё, что здесь написано, агент
+-считает обязательным и применяет при любой работе в репозитории.
+-Подробные стандарты разработки — в @docs/development-standards.md
+-(читай его перед изменением кода, ссылка подключена и через `instructions` в `opencode.json`).
++Постоянный контекст агента. Подробные стандарты слоёв, ошибок и тестов —
++в @docs/development-standards.md (подключён через `instructions` в `opencode.json`).
++Отвечай на русском языке.
+ 
+ ## 1. Команды
+ 
+-- Установка зависимостей бэкенда:
+-  - Windows: `python -m venv .venv && .venv\Scripts\pip install -r requirements-dev.txt`
+-  - Linux/macOS: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`
+-- Установка зависимостей фронтенда: `cd frontend && npm install`
+-- Запуск бэкенда: `uvicorn backend.main:app --reload --port 8000`
+-- Запуск фронтенда: `cd frontend && npm run dev`
+-- Тесты бэкенда: `pytest -q`
+-- Тесты фронтенда: `cd frontend && npm test -- --run`
+-- Линтер бэкенда: `ruff check . && ruff format --check .`
+-- Линтер фронтенда: `cd frontend && npm run lint`
+-- Проверка типов фронтенда: `cd frontend && npx tsc --noEmit`
+-- Проверка перед коммитом: `ruff check . && pytest -q`
++- Установка: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`
++  (Windows: `.venv\Scripts\pip ...`), затем `cd frontend && npm install`.
++- Окружение: `cp .env.example .env`. В production без своего `SECRET_KEY` приложение не стартует.
++- Бэкенд: `uvicorn backend.main:app --reload --port 8000`. Фронтенд: `cd frontend && npm run dev`.
++- Полная проверка (то же, что CI): `bash scripts/check.sh` — ruff, `tsc --noEmit`, eslint,
++  контраст токенов, pytest, vitest, контрактный тест и валидация OpenAPI.
++- Один тест: `pytest backend/tests/test_service.py::test_name -q`.
++  Фронтенд: `cd frontend && npm test -- --run src/pages/__tests__/TasksPage.test.tsx`.
++- Раздельно: `ruff check . && ruff format --check .`, `pytest -q`,
++  `cd frontend && npm run lint && npx tsc --noEmit && npm test -- --run`.
+ 
+-## 2. Структура проекта
++## 2. Структура и поток
+ 
+ ```
+ backend/
+-  main.py            — точка входа FastAPI, middleware, обработчики исключений
+-  config.py          — конфигурация из переменных окружения
+-  domain/models/     — сущности SQLAlchemy
+-  schemas/           — Pydantic-схемы запросов и ответов
+-  repository/        — доступ к данным, только SQL
+-  service/           — бизнес-логика
+-  api/               — роутеры
+-  tests/             — тесты бэкенда (сервисы, контракт API)
+-tests/               — дымовые тесты всего приложения
+-frontend/
+-  src/api/           — HTTP-клиент и типы из OpenAPI
+-  src/components/    — базовые компоненты и компоненты предметной области
+-  src/pages/         — экраны
+-  src/styles/        — дизайн-токены
+-docs/                — PRD, спецификации, отчёты, журнал промптов
++  main.py            — FastAPI, middleware, lifespan, регистрация обработчиков ошибок
++  api/               — роутеры: принять запрос, вызвать сервис, вернуть схему (без SQL)
++  service/           — бизнес-логика и проверки (без HTTP)
++  repository/        — только SQLAlchemy-запросы
++  domain/models/     — SQLAlchemy-модели и лимиты полей
++  schemas/           — Pydantic-схемы
++  tests/             — сервисные, API- и контрактные тесты
++tests/               — дымовые тесты всего приложения (pytest собирает обе папки)
++frontend/src/
++  api/               — HTTP-клиент (client.ts), типы (types.ts), сгенерированная schema.ts
++  components/ui/     — базовые компоненты; states/ — загрузка/пусто/ошибка
++  pages/, hooks/, styles/tokens.css
+ ```
+ 
+-## 3. Соглашения об именовании
+-
+-- Python: `snake_case` для функций и переменных, `PascalCase` для классов,
+-  модули — строчные с подчёркиванием (`task_service.py`).
+-- TypeScript: `camelCase` для переменных и функций, `PascalCase` для
+-  компонентов и типов, файлы компонентов — `PascalCase.tsx`.
+-- Имена API-маршрутов: множественное число, kebab-case в URL
+-  (`/api/tasks`, `/api/courses`).
+-- Идентификаторы требований: `FR-NNN`. Указывать в docstring реализации и в имени теста,
+-  если тест проверяет конкретное требование.
+-
+-## 4. Стиль кода
+-
+-- Python: максимальная длина строки 100, двойные кавычки, type hints
+-  на всех публичных функциях, docstring на русском языке.
+-- TypeScript: `strict: true`, никаких `any` без явной причины в комментарии.
+-- Общие типы — в `frontend/src/api/types.ts`, локальные — рядом с местом использования.
+-- SQL — только через SQLAlchemy с параметрами. Никакой склейки строк в запросах.
+-- Функция длиннее 40 строк — повод разбить её на части.
+-- Комментарии объясняют «почему», а не «что».
+-
+-## 5. Формат ответов агента
+-
+-- Отвечай на русском языке.
+-- Перед изменением кода показывай краткий план в 3–5 пунктов.
+-- После изменения перечисляй изменённые файлы и команды для проверки.
+-- Если задача неоднозначна — задай уточняющий вопрос ДО начала правок.
+-- Если в требованиях нет нужного решения — спроси, а не выдумывай.
+-- Указывай номер FR из `docs/PRD.md`, если задача связана с требованием.
+-- Не изменяй файлы вне `backend/`, `frontend/`, `tests/` без явной просьбы.
+-- Всегда добавляй тесты вместе с новой логикой.
+-- Никогда не меняй ожидаемые значения теста, чтобы он прошёл.
+-
+-## 6. Ограничения
+-
+-- Не используй ORM-миграции: схема БД создаётся из моделей SQLAlchemy при старте.
+-- Не добавляй зависимости без согласования (список — в `requirements.txt` и `frontend/package.json`).
+-- SQLite: не используй функции, специфичные для PostgreSQL (`ILIKE`, `JSONB`, `RETURNING *` и т. п.).
+-- Не хардкодь URL, порты, пути и секреты — только через конфигурацию (`backend/config.py`, `.env`).
++## 3. Контракт API
++
++- После изменения маршрутов или схем: `python scripts/export_openapi.py`, затем
++  `cd frontend && npm run gen:api`. Иначе упадёт `backend/tests/test_contract.py`
++  (он сверяет `app.openapi()` с `docs/openapi.json`).
++- Не редактируй руками `docs/openapi.json` и `frontend/src/api/schema.ts` — они генерируются.
++- Ошибки: сервисы бросают `NotFoundError`/`ConflictError`/`ValidationFailedError`
++  из `backend/errors.py`, HTTP-коды и `HTTPException` — не их забота. Ответ всегда
++  `{"detail": "...", "code": "..."}`, `detail` по-русски.
++- Даты в БД и API — UTC, в API ISO 8601 с `Z`; дата без пояса считается UTC.
++
++## 4. Соглашения
++
++- Идентификаторы требований `FR-NNN` из `docs/PRD.md` — в docstring реализации и в имени теста.
++- TypeScript: `strict`, `noUnusedLocals`; `any` запрещён правилом eslint.
++- Цвета, отступы и шрифты — только из `src/styles/tokens.css`.
++- Запросы к API — только через `src/api/client.ts`.
++- Тесты сервисов — на реальной SQLite в `tmp_path`, без моков репозитория;
++  HTTP-тесты используют фикстуру `client`, которая подменяет зависимости FastAPI.
++- Коммиты — Conventional Commits на русском (`feat: ...`, `fix: ...`).
++
++## 5. Ограничения
++
++- Миграций нет: таблицы создаются из моделей при старте, БД `studyflow.db` в gitignore.
++- SQLite: не используй `ILIKE`, `JSONB`, `RETURNING *` и прочий PostgreSQL-специфичный SQL.
++- Не добавляй зависимости без согласования (`requirements*.txt`, `frontend/package.json`).
++- Не хардкодь URL, порты, пути и секреты — только `backend/config.py` / `.env`.
+ - Не логируй тела запросов: там могут быть персональные данные.
+-- Не правь `docs/openapi.json` руками: он выгружается из приложения командой
+-  `python scripts/export_openapi.py`.
++- Не меняй файлы вне `backend/`, `frontend/`, `tests/` без явной просьбы.
++
++## 6. Формат ответов агента
+ 
+-## 7. Проверка перед завершением работы
++- Перед правками — краткий план в 3–5 пунктов; при неоднозначности сначала вопрос.
++- Всегда добавляй тесты к новой логике; никогда не подгоняй ожидания теста под код.
++- Указывай FR, если задача связана с требованием.
++- В конце — изменённые файлы и результаты проверок.
+ 
+-Задача выполнена, только если:
++## 7. Готовность задачи
+ 
+-1. Код соответствует правилам выше.
+-2. Тесты добавлены и проходят: `pytest -q`.
+-3. `ruff check .` и `ruff format --check .` проходят.
+-4. Для фронтенда: `cd frontend && npx tsc --noEmit && npm test -- --run` проходят.
+-5. В ответе перечислены изменённые файлы и результат проверок.
++Код соответствует правилам; тесты добавлены; `bash scripts/check.sh` проходит
++(как минимум `ruff check . && ruff format --check . && pytest -q`, для фронтенда —
++`npx tsc --noEmit && npm test -- --run`).

@@ -1,0 +1,3 @@
+> build · deepseek-v4.1-flash-free
+→ Read NOTES.md
+Этапы проекта studyflow: ЛР5, ЛР6, ЛР7, ЛР8.

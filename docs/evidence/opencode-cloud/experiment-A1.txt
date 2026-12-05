@@ -1,0 +1,87 @@
+> build · deepseek-v4.1-flash-free
+$ git log --oneline -10 && git status
+$ find . -maxdepth 3 -type f -not -path '*/node_modules/*' -not -path '*/.git/*' | sort | head -200
+$ find . -type f -not -path '*/node_modules/*' -not -path '*/.git/*' -not -path '*/__pycache__/*' | sort
+$ cat README.md NOTES.md docs/prompts.md 2>/dev/null
+# studyflow — учебный трекер дедлайнов
+## Стек
+- Бэкенд: Python 3.12, FastAPI, SQLAlchemy 2, Pydantic 2, SQLite
+- Фронтенд: React 18, TypeScript, Vite
+- Тесты: pytest, Vitest
+## Быстрый старт
+# .venv/bin/pip install -r requirements-dev.txt       # Linux/macOS
+# Журнал промптов studyflow
+**Инструменты:**
+- основная разработка проекта — ИИ-агент Claude (режим Cowork): по заданиям из методички
+- OpenCode 1.19.6 — проверка конфигурации (`opencode debug config`, `opencode debug agent`,
+- сеансы OpenCode и Continue с локальной моделью — раздел «Сеансы в OpenCode» в конце
+## ЛР № 5. Настройка агентных платформ
+$ for f in backend/main.py backend/config.py backend/api/router.py backend/domain/models/__init__.py backend/schemas/__init__.py backend/repository/__init__.py backend/service/__init__.py tests/test_smoke.py requirements.txt requirements-dev.txt pyproject.toml .env.example; do echo "===== $f =====";
+# fastapi 0.165 ломается с opentelemetry-api 1.46 (TypeError в get_logger), поэтому фиксируем 1.45.3
+-r requirements.txt
+# E/F — ошибки и неиспользуемое, I — порядок импортов, B — частые баги, UP — современный синтаксис
+# Depends() и Query() в значениях по умолчанию — нормальная практика FastAPI
+# starlette советует httpx2, но курс использует httpx — предупреждение не мешает тестам
+# Скопируйте в .env и поменяйте значения. Сам .env в git не попадает.
+$ for f in frontend/package.json frontend/tsconfig.json frontend/src/App.tsx frontend/src/main.tsx frontend/src/api/client.ts opencode.json .opencode/commands/feature.md .opencode/skills/api-design/SKILL.md; do echo "===== $f ====="; cat "$f"; done
+---
+---
+1. Прочитай @docs/PRD.md и найди соответствующее требование (FR-номер).
+2. Составь план в 3–5 пунктов и покажи его ДО правок. Дождись моего «ок».
+3. Реализуй по правилам из @AGENTS.md:
+4. Добавь тесты: happy path + граничные случаи (пустой список, null,
+5. Проверь: !`ruff check . && pytest -q`
+6. Если тесты упали — разберись в причине. Не меняй ожидаемые значения
+7. В конце выведи отчёт:
+---
+---
+## Что я делаю
+- Проектирую REST-эндпоинты в стиле проекта studyflow.
+- Задаю единый формат ошибок и коды статусов.
+- Определяю Pydantic-схемы запросов и ответов.
+- Согласовую API-контракт с фронтендом.
+## Соглашения проекта
+**Маршруты**
+- Базовый префикс `/api`. Версионирование URL не используется.
+- Коллекции — во множественном числе: `/api/tasks`, `/api/courses`.
+- Ресурс с идентификатором: `/api/tasks/{task_id}`.
+**Методы и коды**
+**Коды ошибок**
+**Формат ошибки** — ровно два поля, всегда одинаковый вид:
+- `detail` — что произошло, на языке пользователя.
+- `code` — стабильный машинный идентификатор (`task_not_found`,
+**Пагинация списков**
+- Query-параметры: `limit` (по умолчанию 20, максимум 100) и `offset`.
+- `limit` больше 100 → **422**, а не тихое усечение.
+- `offset` за пределами выборки → пустой список `[]`, не ошибка.
+- В ответе — заголовок `X-Total-Count` с общим числом записей.
+**Поля и форматы**
+- Имена полей в ответах — `snake_case`.
+- Даты — ISO 8601 в UTC (`2026-10-21T12:00:00Z`).
+- Денежные величины — `Decimal`, не `float`.
+- Булевы значения — `true`/`false`, не `0`/`1` и не строки.
+**Идентификаторы**
+- UUID v4, генерируется на сервере.
+- В пути — `task_id`, не `id`.
+**Обязательные требования к каждому эндпоинту**
+1. Docstring с номером FR из `docs/PRD.md`.
+2. `summary` и `description` в OpenAPI.
+3. Схемы ответа на 200, 4xx и 5xx.
+4. Примеры в `requestBody` и в ответе.
+5. Тест в `backend/tests/test_contract.py`.
+## Когда меня применять
+- При добавлении или изменении эндпоинта.
+- При проектировании схемы БД, влияющей на API.
+- При написании интеграционных тестов API.
+- При изменении формата ошибок.
+## Чего не делать
+- Не добавлять эндпоинт, если на него нет FR в `docs/PRD.md`.
+- Не возвращать внутренние исключения (трейсбек) клиенту.
+- Не смешивать `PATCH` и `PUT` семантику в одном ресурсе.
+- Не отдавать поля, которых нет в схеме ответа спецификации.
+В репозитории пока только каркас: нет `docs/PRD.md`, модели `Task`, схем, эндпоинтов и собранного фронтенда (в `frontend/package.json` нет React/Vite-зависимостей). Поэтому прежде чем менять 
+1. **Что фильтруем?** Статус (`todo/in_progress/done`), дисциплина, диапазон дедлайнов, поиск по названию, приоритет — какие именно нужны?
+2. **Объём задачи:** только бэкенд (`GET /api/tasks` с фильтрами + модель/БД), только экран фронтенда, или и то и другое?
+3. **Поля задачи:** предлагаю `id, title, description, status, priority, deadline, course_id, created_at`. Подходит?
+4. **FR/PRD:** есть ли номер требования из `docs/PRD.md` (файла в репе нет) или его нужно создать/согласовать?
+5. **Пагинация и сортировка:** нужны ли `limit/offset`, `X-Total-Count` и сортировка по дедлайну (по умолчанию)?

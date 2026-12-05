@@ -1,0 +1,35 @@
+> build · deepseek-v4.1-flash-free
+--- /tmp/exp/A/backend/errors.py
+-    def __init__(self, detail: str) -> None:
+-        """Сохраняет человекочитаемое описание и передаёт его в Exception."""
+--- /tmp/exp/A/backend/service/task_service.py
+-        raise ValidationFailedError(f"limit должен быть от 1 до {MAX_LIMIT}")
+-        raise ValidationFailedError("offset не может быть отрицательным")
+-            raise ValidationFailedError("deadline_from не может быть позже deadline_to")
+--- /tmp/exp/A/backend/main.py
+-async def handle_request_validation_error(_: Request, __: RequestValidationError) -> JSONResponse:
+-    """Приводит ошибки валидации запроса к единому формату ответа."""
+--- /tmp/exp/A/backend/tests/test_contract.py
+--- /tmp/exp/A/backend/tests/test_contract.py
+-def test_limit_above_max_returns_422_with_error_code(client: TestClient) -> None:
+-    response = client.get("/api/tasks", params={"limit": 101})
+-    assert response.json()["code"] == "validation_failed"
+-def test_invalid_status_returns_422_with_error_code(client: TestClient) -> None:
+-    response = client.get("/api/tasks", params={"status": "unknown"})
+-
+-    assert response.status_code == 422
+-    assert response.json()["code"] == "validation_failed"
+-
+-
+-    assert response.json()["code"] == "validation_failed"
+--- /tmp/exp/A/backend/tests/test_task_service.py
+-    with pytest.raises(ValidationFailedError):
+-    with pytest.raises(ValidationFailedError):
+-    with pytest.raises(ValidationFailedError):
+$ ruff check . && ruff format --check . && pytest -q
+$ tmpdb=$(mktemp -u /tmp/studyflow_test_XXXX.db); DATABASE_URL="sqlite:///$tmpdb" python - <<'PY'
+Готово: код ошибки теперь строится по имени поля.
+- `GET /api/tasks?limit=101` → `422 {"detail": "...", "code": "limit_invalid"}`
+- `?status=bad` → `status_invalid`; также `priority_invalid`, `course_id_invalid`, `deadline_from_invalid`, `deadline_to_invalid`, `search_invalid`, `offset_invalid`.
+- Несогласованный диапазон дат → `deadline_range_invalid`.
+Проверки: `ruff check .` — ок, `ruff format --check .` — ок, `pytest -q` — 31 passed.

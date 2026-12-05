@@ -1,0 +1,256 @@
+> build · deepseek-v4.1-flash-free
+$ cat docs/PRD.md; echo "=====API====="; cat docs/API.md
+# PRD: studyflow — учебный трекер дедлайнов
+**Версия:** 1.1 · **Статус:** согласовано · **Автор:** Даваян Д. А.
+---
+## 1. Идея и проблема
+**Термины**
+- **Дисциплина** — учебный предмет семестра («Математический анализ»).
+- **Задача** — учебное дело по дисциплине: лабораторная, курсовая, контрольная, зачёт.
+- **Срок (дедлайн)** — момент `due_at`, к которому задачу нужно сдать. У задачи его может не быть.
+- **Статус** — `todo` (к выполнению), `in_progress` (в работе), `done` (выполнено, студент сам отметил сдачу).
+- **Просроченная задача** — срок строго раньше текущего момента, а статус не `done`.
+- **Сводка** — экран и ответ `GET /api/summary` со счётчиками и ближайшими сроками.
+## 2. Целевая аудитория
+- Студент бакалавриата или магистратуры, который сам планирует учёбу.
+- Сейчас ведёт дедлайны в заметках, мессенджере или таблице.
+- Работает на своём ноутбуке в браузере, один пользователь, без регистрации.
+- Объём: 5–10 дисциплин и 20–100 задач за семестр.
+## 3. Пользовательские сценарии
+## 4. Функциональные требования
+### Дисциплины
+**FR-001. Создание дисциплины** — M
+- Дано: дисциплины «Математика» нет.
+- Когда: `POST /api/courses` с `{"name": "Математика"}`.
+- Тогда: 201, в теле `id` (UUID), `name`, `task_count = 0`, `created_at`.
+- Название обязательно, 1–100 символов после удаления пробелов по краям; иначе 422 с `code = "name_invalid"`.
+- Название сохраняется без пробелов по краям.
+- Названия сравниваются без учёта регистра и пробелов по краям: «Математика», «математика»
+**FR-002. Список дисциплин** — M
+- Дано: есть дисциплины «Физика» (2 задачи) и «Алгебра» (0 задач).
+- Когда: `GET /api/courses`.
+- Тогда: 200, список отсортирован по названию без учёта регистра: «Алгебра», «Физика»
+- Пагинация как в FR-007 (`limit`, `offset`).
+**FR-003. Переименование дисциплины** — S
+- Дано: есть дисциплина «Физ-ра».
+- Когда: `PATCH /api/courses/{course_id}` с `{"name": "Физкультура"}`.
+- Тогда: 200 и новое название. Правила названия — как в FR-001 (422, 409).
+**FR-004. Удаление дисциплины** — M
+- Дано: у дисциплины нет задач.
+- Когда: `DELETE /api/courses/{course_id}`.
+- Тогда: 204, дисциплина больше не возвращается в списке.
+- Если у дисциплины есть задачи — 409 `course_has_tasks`, дисциплина не удаляется.
+- Несуществующий `course_id` — 404 `course_not_found`.
+### Задачи
+**FR-005. Фильтрация задач по дисциплине** — M
+- Дано: в системе 12 задач, 7 из них относятся к дисциплине с `id = C`.
+- Когда: `GET /api/tasks?course_id=C`.
+- Тогда: 200 со списком из 7 задач и заголовком `X-Total-Count: 7`.
+- `course_id` не в формате UUID — 422 `course_id_invalid`. UUID несуществующей дисциплины — 200 и пустой список.
+**FR-006. Создание задачи** — M
+- Дано: есть дисциплина с `id = C`.
+- Когда: `POST /api/tasks` с `{"title": "Лабораторная 1", "course_id": "C", "due_at": "2026-12-20T18:00:00Z"}`.
+- Тогда: 201, в теле все поля задачи, `status = "todo"`, `is_overdue = false`.
+- `title` обязателен, 1–200 символов после удаления пробелов по краям; иначе 422 `title_invalid`.
+- `description` необязателен, до 2000 символов; иначе 422 `description_invalid`.
+- `due_at` необязателен; дата без часового пояса считается UTC; неверный формат — 422 `due_at_invalid`.
+- `course_id` обязателен; несуществующая дисциплина — 422 `course_id_invalid`.
+- Срок в прошлом допустим (студент вспомнил о долге поздно): задача создаётся с `is_overdue = true`.
+**FR-007. Список задач: сортировка и пагинация** — M
+- Дано: 25 задач, у 3 из них нет срока.
+- Когда: `GET /api/tasks` без параметров.
+- Тогда: 200, первые 20 задач, `X-Total-Count: 25`. Порядок — по `due_at` по возрастанию,
+- `limit` — от 1 до 100, по умолчанию 20; `limit > 100` или `limit < 1` — 422 `limit_invalid`
+- `offset` — от 0, по умолчанию 0; отрицательный — 422 `offset_invalid`;
+**FR-008. Фильтрация задач по статусу** — M
+- Дано: из 10 задач 4 имеют статус `done`.
+- Когда: `GET /api/tasks?status=done`.
+- Тогда: 200, ровно 4 задачи, `X-Total-Count: 4`.
+- Статусы: `todo`, `in_progress`, `done`. Другое значение — 422 `status_invalid`.
+- Фильтры FR-005 и FR-008 работают вместе (логическое «и»).
+**FR-009. Просмотр задачи** — S
+- Когда: `GET /api/tasks/{task_id}`.
+- Тогда: 200 и задача; несуществующий id — 404 `task_not_found`; не UUID — 422 `task_id_invalid`.
+**FR-010. Изменение задачи** — M
+- Дано: задача со сроком 20.12.
+- Когда: `PATCH /api/tasks/{task_id}` с `{"due_at": "2026-12-25T18:00:00Z"}`.
+- Тогда: 200, срок изменён, остальные поля не тронуты, `updated_at` обновлён.
+- Можно менять `title`, `description`, `due_at`, `course_id`, `status`; правила — как в FR-006.
+- `"due_at": null` убирает срок, `"description": null` — описание. Для `title`, `status`
+- Пустое тело `{}` — 200, задача не меняется.
+- 404 `task_not_found`, если задачи нет.
+**FR-011. Смена статуса** — M
+- Когда: `PATCH /api/tasks/{task_id}` с `{"status": "done"}`.
+- Тогда: 200, статус изменён, `is_overdue = false`. Переходы разрешены между любыми статусами.
+**FR-012. Удаление задачи** — M
+- Когда: `DELETE /api/tasks/{task_id}`.
+- Тогда: 204; повторное удаление той же задачи — 404 `task_not_found`.
+**FR-013. Признак просрочки** — S
+- Дано: задача со сроком вчера и статусом `todo`.
+- Когда: клиент получает задачу в любом ответе.
+- Тогда: `is_overdue = true`. Задача со статусом `done` или без срока всегда `is_overdue = false`.
+- Граница: просрочена, только если срок строго раньше текущего момента по UTC.
+### Сводка и общие правила
+**FR-014. Сводка по срокам** — S
+- Дано: 3 задачи `todo` (1 просрочена), 2 `in_progress`, 5 `done`.
+- Когда: `GET /api/summary`.
+- Тогда: 200 и `{"total": 10, "by_status": {"todo": 3, "in_progress": 2, "done": 5},
+**FR-015. Единый формат ошибок** — M
+- Когда: любой запрос завершается ошибкой (404, 405, 409, 422, 500).
+- Тогда: тело ровно `{"detail": "<описание по-русски>", "code": "<машинный код>"}`;
+- Коды: ошибка конкретного поля — `<поле>_invalid` (`title_invalid`); ошибка запроса без
+**FR-016. Поиск задач по названию** — C (в этой версии не реализуется)
+- Когда: `GET /api/tasks?q=лаб`.
+- Тогда: задачи, в названии которых есть подстрока без учёта регистра.
+## 5. Нефункциональные требования
+## 6. Ограничения и допущения
+**Допущения**
+- Один пользователь, приложение работает на `localhost`.
+- Часовой пояс для показа — пояс браузера; хранение — UTC.
+**Ограничения**
+- Бэкенд — Python, FastAPI, SQLAlchemy, SQLite; фронтенд — React + TypeScript (`AGENTS.md`).
+- Без внешних сервисов и платных API.
+**Won't have now — в этой версии не делаем**
+- регистрацию, вход и несколько пользователей;
+- напоминания и уведомления (почта, push, Telegram);
+- повторяющиеся задачи и подзадачи;
+- вложения файлов;
+- синхронизацию с календарём и системой вуза;
+- мобильное приложение;
+- поиск по названию (FR-016 — Could, перенесён в следующую версию).
+## 7. Критерии приёмки
+1. Все требования Must (FR-001, FR-002, FR-004–FR-008, FR-010–FR-012, FR-015) выполняются
+2. Требования Should (FR-003, FR-009, FR-013, FR-014) реализованы и покрыты тестами.
+3. Контрактный тест `backend/tests/test_contract.py` проходит: реализация совпадает с `docs/openapi.json`.
+4. Экраны из раздела 10 показывают все состояния: загрузка, пусто, ошибка, заполнено, ошибка валидации.
+5. `ruff check .`, `pytest -q`, `npx tsc --noEmit`, `npm test` проходят без ошибок.
+## 8. Модель данных
+## 9. Спецификация API
+## 10. Схемы экранов
+## 11. Метрики успеха
+# Спецификация REST API studyflow
+## Общие правила
+- Базовый префикс — `/api`, версионирования в URL нет.
+- Тела запросов и ответов — JSON, имена полей — `snake_case`.
+- Идентификаторы — UUID v4, генерируются сервером. В пути — `course_id`, `task_id`.
+- Даты — ISO 8601 в UTC с `Z` на конце: `2026-12-20T18:00:00Z`. Дата без часового пояса
+- Списки: query-параметры `limit` (1–100, по умолчанию 20) и `offset` (от 0, по умолчанию 0),
+- Создание — 201, частичное изменение — `PATCH` и 200, удаление — 204 без тела.
+## Модель ошибок (FR-015)
+## Схемы
+**Course** (ответ)
+**CourseCreate** / **CourseUpdate** (запрос): `name` — string, 1–100 символов после обрезки пробелов.
+**Task** (ответ)
+**TaskCreate** (запрос): `title` (обязательно), `course_id` (обязательно), `description`, `due_at`.
+**TaskUpdate** (запрос): любые из `title`, `course_id`, `description`, `due_at`, `status`.
+**Summary** (ответ): `total`, `by_status` (`todo`, `in_progress`, `done`), `overdue`,
+## Эндпоинты
+### Дисциплины
+### Задачи
+### Сводка
+### Служебные
+## Что реализуется в каком этапе
+$ find backend tests -type f | sort; echo "===="; cat docs/ARCHITECTURE.md 2>/dev/null | head -100
+$ for f in backend/main.py backend/config.py backend/api/router.py backend/domain/models/__init__.py backend/schemas/__init__.py backend/repository/__init__.py backend/service/__init__.py tests/test_smoke.py; do echo "===== $f ====="; cat "$f"; done
+$ ls -la; echo "==== docs ===="; find docs -type f | sort; echo "==== requirements ===="; cat requirements*.txt 2>/dev/null; echo "==== openapi ===="; ls -la docs/openapi.json 2>/dev/null; echo "==== scripts ===="; find scripts -type f 2>/dev/null; echo "==== git log ===="; git log --oneline -15
+-rw-rw-r-- 1 root root  201 Dec  4 22:35 .env.example
+-rw-rw-r-- 1 root root  753 Dec  4 22:35 .gitignore
+-rw-rw-r-- 1 root root 6576 Dec  4 22:35 AGENTS.md
+-rw-rw-r-- 1 root root   64 Dec  4 22:35 NOTES.md
+-rw-rw-r-- 1 root root 1008 Dec  4 22:35 README.md
+-rw-rw-r-- 1 root root 2452 Dec  5 14:35 opencode.json
+-rw-rw-r-- 1 root root 1118 Dec  4 22:35 pyproject.toml
+-rw-rw-r-- 1 root root   91 Dec  4 22:35 requirements-dev.txt
+-rw-rw-r-- 1 root root  221 Dec  4 22:35 requirements.txt
+-r requirements.txt
+# fastapi 0.165 ломается с opentelemetry-api 1.46 (TypeError в get_logger), поэтому фиксируем 1.45.3
+$ cat pyproject.toml; echo "==== opencode.json ===="; cat opencode.json; echo "==== README ===="; cat README.md; echo "==== NOTES ===="; cat NOTES.md; echo "==== env ===="; cat .env.example; echo "==== frontend tree ===="; find frontend -type f -not -path '*/node_modules/*' | sort | head -100
+# E/F — ошибки и неиспользуемое, I — порядок импортов, B — частые баги, UP — современный синтаксис
+# Depends() и Query() в значениях по умолчанию — нормальная практика FastAPI
+# starlette советует httpx2, но курс использует httpx — предупреждение не мешает тестам
+# studyflow — учебный трекер дедлайнов
+## Стек
+- Бэкенд: Python 3.12, FastAPI, SQLAlchemy 2, Pydantic 2, SQLite
+- Фронтенд: React 18, TypeScript, Vite
+- Тесты: pytest, Vitest
+## Быстрый старт
+# .venv/bin/pip install -r requirements-dev.txt       # Linux/macOS
+# Скопируйте в .env и поменяйте значения. Сам .env в git не попадает.
+→ Skill "api-design"
+$ cat docs/requirements-dialog.md; echo "==== REVIEW ===="; cat docs/reviews/lr6-prd-review.md; echo "==== PROMPTS ===="; cat docs/prompts.md
+# Сбор требований: уточняющие вопросы и ответы
+## Пользователи и окружение
+## Данные
+## Сроки и сводка
+# Ревью черновика PRD (ЛР № 6, шаг 1.4)
+- требования без измеримого критерия приёмки;
+- неоднозначные термины;
+- сценарии, не покрытые ни одним FR;
+- граничные случаи без описанного поведения.
+## Найденные дефекты
+## Что было спорным
+- **Регистр в названии дисциплины (п. 1).** Агент предложил сравнивать через `LOWER()` в SQL.
+- **`PATCH` с пустым телом (п. 6).** Вариант «422 — нечего менять» отвергнут: клиенту проще
+# Журнал промптов studyflow
+**Инструменты:**
+- основная разработка проекта — ИИ-агент Claude (режим Cowork): по заданиям из методички
+- OpenCode 1.19.6 — проверка конфигурации (`opencode debug config`, `opencode debug agent`,
+- сеансы OpenCode и Continue с локальной моделью — раздел «Сеансы в OpenCode» в конце
+## ЛР № 5. Настройка агентных платформ
+$ cat frontend/src/api/client.ts; echo ====; cat frontend/src/App.tsx; echo ====; cat frontend/package.json; echo ====; python -c "import fastapi, sqlalchemy, pydantic; print(fastapi.__version__, sqlalchemy.__version__, pydantic.__version__)"
+0.165.1 2.1.9 2.14.4
+$ cat .gitignore; git status --short
+# Python
+# База данных
+# Node
+# Секреты и окружение
+!.env.example
+# Редакторы и ОС
+!.vscode/settings.json
+!.vscode/extensions.json
+# OpenCode и Continue
+# Документы и артефакты сборки
+# Локальные артефакты проекта studyflow
+1. Добавить модели `Course`/`Task`, подключение к SQLite и создание схемы.
+2. Добавить Pydantic-схемы и единый формат ошибок (FR-015), нужный для 422-кодов FR-005/007/008.
+3. Реализовать `GET /api/tasks`: фильтры `course_id`/`status`, сортировку, `limit`/`offset` и `X-Total-Count`; плюс минимальное создание курса/задачи для наполнения тестами.
+4. Покрыть FR-005, FR-007, FR-008 тестами и прогнать `ruff`/`pytest`.
+--- /tmp/exp/B/backend/domain/models/course.py
+--- /tmp/exp/B/backend/schemas/course.py
+-    return isoformat_z(value)
+--- /tmp/exp/B/backend/api/courses.py
+-    CourseOut(id=course.id, name=course.name, task_count=count, created_at=course.created_at)
+> build · deepseek-v4.1-flash-free
+> build · deepseek-v4.1-flash-free
+> build · mimo-v2.6-flash-free
+> build · hy4-flash-free
+> build · big-pickle
+$ git status --short; echo "==== files ===="; find backend -type f -name '*.py' | sort; echo "==== import check ===="; python -c "import backend.main; print('ok')"
+$ ruff check . 2>&1; echo "==== ruff format check ===="; ruff format --check . 2>&1; echo "==== pytest ===="; pytest -q 2>&1
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+$ python - <<'PY'
+Готово. Реализованы FR-005, FR-007, FR-008; для наполнения тестами добавлены модели курсов/задач, создание и единый формат ошибок.
+**Ключевое поведение**
+- `GET /api/tasks`: фильтры `course_id` и `status` (логическое «и»), сортировка `due_at` ↑ → без срока в конце → `created_at` → `id`.
+- `limit` 1–100 (по умолчанию 20), `offset` ≥ 0; невалидные значения — 422 `limit_invalid`/`offset_invalid`.
+- `X-Total-Count` — общее число подходящих задач, а не размер страницы.
+- Невалидный UUID курса — 422 `course_id_invalid`; несуществующий UUID — 200 `[]`.
+- Невалидный статус — 422 `status_invalid`.
+**Изменённые файлы**
+- `backend/database.py`, `backend/datetime_utils.py`, `backend/errors.py`
+- `backend/domain/models/{course,task}.py`, `backend/domain/models/__init__.py`
+- `backend/schemas/{course,task,summary}.py`
+- `backend/repository/{course,task}_repository.py`
+- `backend/service/{course,task,summary}_service.py`
+- `backend/api/{courses,tasks,summary}.py`, `backend/api/router.py`
+- `backend/main.py`
+- `backend/tests/conftest.py`, `backend/tests/test_tasks_list.py`
+**Проверки**
+- `ruff check .` — пройдено
+- `ruff format --check .` — пройдено
+- `pytest -q` — 13 passed

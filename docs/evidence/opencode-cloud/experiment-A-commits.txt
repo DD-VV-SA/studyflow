@@ -1,0 +1,64 @@
+--- серия A, итерация 2
+
+ backend/errors.py                  |  6 ++++--
+ backend/main.py                    | 25 +++++++++++++++++++++++--
+ backend/service/task_service.py    | 11 ++++++++---
+ backend/tests/test_contract.py     | 31 ++++++++++++++++++++-----------
+ backend/tests/test_task_service.py | 12 +++++++++---
+ 5 files changed, 64 insertions(+), 21 deletions(-)
+--- серия A, итерация 1
+
+ backend/api/router.py                 |   3 +
+ backend/api/tasks.py                  |  60 ++++++++++++
+ backend/database.py                   |  33 +++++++
+ backend/domain/models/task.py         |  62 ++++++++++++
+ backend/errors.py                     |  34 +++++++
+ backend/main.py                       |  42 +++++++-
+ backend/repository/task_repository.py |  56 +++++++++++
+ backend/schemas/common.py             |  19 ++++
+ backend/schemas/task.py               |  68 +++++++++++++
+ backend/service/task_service.py       |  43 ++++++++
+ backend/tests/conftest.py             |  52 ++++++++++
+ backend/tests/test_contract.py        | 131 +++++++++++++++++++++++++
+ backend/tests/test_task_service.py    | 180 ++++++++++++++++++++++++++++++++++
+ 13 files changed, 781 insertions(+), 2 deletions(-)
+--- старт
+
+ .continue/config.yaml                            |  55 +++++++++++
+ .continue/rules/python-style.md                  |  27 ++++++
+ .env.example                                     |   4 +
+ .gitignore                                       |  58 ++++++++++++
+ .opencode/agents/code-reviewer.md                |  28 ++++++
+ .opencode/commands/feature.md                    |  25 +++++
+ .opencode/skills/api-design/SKILL.md             |  97 ++++++++++++++++++++
+ AGENTS.md                                        |  95 +++++++++++++++++++
+ NOTES.md                                         |   1 +
+ README.md                                        |  24 +++++
+ backend/__init__.py                              |   0
+ backend/api/__init__.py                          |   0
+ backend/api/router.py                            |  11 +++
+ backend/config.py                                |   5 +
+ backend/domain/__init__.py                       |   0
+ backend/domain/models/__init__.py                |   0
+ backend/main.py                                  |   8 ++
+ backend/repository/__init__.py                   |   0
+ backend/schemas/__init__.py                      |   0
+ backend/service/__init__.py                      |   0
+ docs/development-standards.md                    |  49 ++++++++++
+ docs/evidence/lr5-build-agent-permissions.json   |  67 ++++++++++++++
+ docs/evidence/lr5-code-reviewer-permissions.json |  37 ++++++++
+ docs/evidence/lr5-opencode-debug-config.json     | 111 +++++++++++++++++++++++
+ docs/prompts.md                                  |  25 +++++
+ frontend/package.json                            |  12 +++
+ frontend/src/App.tsx                             |   4 +
+ frontend/src/api/client.ts                       |   2 +
+ frontend/src/components/.gitkeep                 |   0
+ frontend/src/main.tsx                            |  10 ++
+ frontend/src/pages/.gitkeep                      |   0
+ frontend/tsconfig.json                           |  15 +++
+ opencode.json                                    |  80 ++++++++++++++++
+ pyproject.toml                                   |  34 +++++++
+ requirements-dev.txt                             |   5 +
+ requirements.txt                                 |   6 ++
+ tests/test_smoke.py                              |  12 +++
+ 37 files changed, 907 insertions(+)

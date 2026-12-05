@@ -1,0 +1,104 @@
+> build · deepseek-v4.1-flash-free
+> build · deepseek-v4.1-flash-free
+$ cat backend/api/__init__.py backend/domain/__init__.py .gitignore; find . -name 'conftest.py' -o -name 'pytest.ini'; env | grep -i -E 'DATABASE|PYTHON' | head
+# Python
+# База данных
+# Node
+# Секреты и окружение
+!.env.example
+# Редакторы и ОС
+!.vscode/settings.json
+!.vscode/extensions.json
+# OpenCode и Continue
+# Документы и артефакты сборки
+# Локальные артефакты проекта studyflow
+$ python -V; python -c "import fastapi, sqlalchemy, pydantic; print(fastapi.__version__, sqlalchemy.__version__, pydantic.__version__)" 2>&1 | head; ls -la; ls -la backend backend/domain backend/domain/models
+0.165.1 2.1.9 2.14.4
+-rw-rw-r-- 1 root root  201 Dec  4 22:28 .env.example
+-rw-rw-r-- 1 root root  753 Dec  4 22:28 .gitignore
+-rw-rw-r-- 1 root root 6576 Dec  4 22:28 AGENTS.md
+-rw-rw-r-- 1 root root   64 Dec  4 22:28 NOTES.md
+-rw-rw-r-- 1 root root 1008 Dec  4 22:28 README.md
+-rw-rw-r-- 1 root root 2452 Dec  5 14:35 opencode.json
+-rw-rw-r-- 1 root root 1118 Dec  4 22:28 pyproject.toml
+-rw-rw-r-- 1 root root   91 Dec  4 22:28 requirements-dev.txt
+-rw-rw-r-- 1 root root  221 Dec  4 22:28 requirements.txt
+-rw-rw-r-- 1 root root    0 Dec  4 22:28 __init__.py
+-rw-rw-r-- 1 root root  240 Dec  4 22:28 config.py
+-rw-rw-r-- 1 root root  313 Dec  4 22:28 main.py
+-rw-rw-r-- 1 root root    0 Dec  4 22:28 __init__.py
+-rw-rw-r-- 1 root root    0 Dec  4 22:28 __init__.py
+# Todos
+1. Модель `Task` + подключение к SQLite (`database.py`), создание таблиц при старте.
+2. Слои: `repository` (SQL/фильтры) → `service` (валидация) → `api` (`GET /api/tasks` с пагинацией и `X-Total-Count`).
+3. Единый формат ошибок `{detail, code}` и обработчики в `main.py`.
+4. Тесты сервиса и контрактные тесты API на реальной SQLite.
+5. Прогнать `ruff` и `pytest`.
+$ python -c "import backend.domain.models.task as t; from backend.database import init_db; print(t.Task.__tablename__); print('ok')"
+--- /tmp/exp/A/backend/database.py
+-    from backend.domain.models import task as _task  # noqa: F401
+--- /tmp/exp/A/backend/api/tasks.py
+-from backend.domain.models.task import TaskPriority, TaskStatus
+--- /tmp/exp/A/backend/api/tasks.py
+-) -> list[TaskRead]:
+# Todos
+--- /tmp/exp/A/backend/tests/test_task_service.py
+-    course_id = str(uuid4())
+-    _add_task(session, "По курсу", course_id=course_id)
+--- /tmp/exp/A/backend/tests/test_task_service.py
+-    course_id = str(uuid4())
+-    _add_task(session, "Нужная", course_id=course_id, status=TaskStatus.todo)
+-    _add_task(session, "Другой статус", course_id=course_id, status=TaskStatus.done)
+$ ruff check . && ruff format --check .
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+$ pytest -q
+$ ruff check --fix . && ruff format --check .
+$ git diff --stat && git diff -- backend/domain/models/task.py backend/repository/task_repository.py backend/schemas/task.py backend/service/task_service.py | head -120
+$ ruff check . && ruff format --check . && pytest -q
+$ git status --short
+$ python - <<'PY'
+$ sed -n '1,80p' backend/schemas/task.py; echo '---'; sed -n '1,80p' backend/domain/models/task.py; echo '---'; sed -n '1,80p' backend/api/tasks.py; echo '---'; cat backend/tests/conftest.py
+---
+---
+---
+$ tmpdb=$(mktemp -u /tmp/studyflow_test_XXXX.db); DATABASE_URL="sqlite:///$tmpdb" python - <<'PY'
+$ python - <<'PY'
+$ tmpdb=$(mktemp -u /tmp/studyflow_test_XXXX.db); DATABASE_URL="sqlite:///$tmpdb" python - <<'PY'
+--- /tmp/exp/A/backend/domain/models/task.py
+-from sqlalchemy import DateTime, String, Text
+--- /tmp/exp/A/backend/domain/models/task.py
+--- /tmp/exp/A/backend/domain/models/task.py
+--- /tmp/exp/A/backend/repository/task_repository.py
+-    conditions.append(func.lower(Task.title).like(pattern, escape="\\"))
+--- /tmp/exp/A/backend/tests/test_task_service.py
+-    _add_task(session, "Прочитать лекцию")
+-    tasks, total = TaskService(session).list_tasks(TaskFilter(search="ОТЧЁТ"))
+$ ruff check . && ruff format --check . && pytest -q
+$ tmpdb=$(mktemp -u /tmp/studyflow_test_XXXX.db); DATABASE_URL="sqlite:///$tmpdb" python - <<'PY'
+--- /tmp/exp/A/backend/schemas/task.py
+-    model_config = ConfigDict(from_attributes=True)
+--- /tmp/exp/A/backend/api/tasks.py
+$ ruff check . && ruff format --check . && pytest -q
+$ ls -la *.db 2>/dev/null; git status --short
+$ python -c "from backend.main import app; s=app.openapi(); print(sorted(s['paths'])); print(s['paths']['/api/tasks']['get']['responses'].keys())"
+# Todos
+Готово: реализован бэкенд списка задач с фильтрами.
+**Что сделано**
+- Модель `Task` (UUID, title, description, status, priority, deadline, course_id, created_at) и создание таблиц при старте.
+- `GET /api/tasks` с фильтрами: `status`, `priority`, `course_id`, `search`, `deadline_from`, `deadline_to` + `limit/offset`, заголовок `X-Total-Count`.
+- Сортировка по дедлайну (задачи без срока в конце), поиск по названию без учёта регистра (включая кириллицу).
+- Единый формат ошибок `{detail, code}`, ошибки валидации → 422.
+- Тесты сервиса и контракта API на реальной SQLite: 25 тестов.
+**Изменённые файлы**
+- новые: `backend/database.py`, `backend/errors.py`, `backend/domain/models/task.py`, `backend/schemas/task.py`, `backend/schemas/common.py`, `backend/repository/task_repository.py`, `backend/service/task_service.py`, `backend/api/tasks.py`, `backend/tests/conftest.py`, `backend/tests/test_task
+- изменены: `backend/api/router.py`, `backend/main.py`
+**Проверки**
+- `ruff check .` — без замечаний
+- `ruff format --check .` — 31 файл отформатирован
+- `pytest -q` — 25 passed

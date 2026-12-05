@@ -5,6 +5,11 @@
 
 ## [Unreleased]
 
+### Added
+- Сеансы OpenCode A–F, эксперимент ЛР6 и триаж в OpenCode с фактическими результатами
+  (`docs/prompts.md`, `docs/experiment.md`, `docs/reviews/lr8-triage.md`), скрипт проверки по эталону
+  `scripts/experiment_check.py`.
+
 ### Changed
 - Фильтры экрана «Задачи» сбрасываются при переходе на другую вкладку — разобрано в
   `docs/reviews/lr8-triage.md`, требует решения по PRD (кандидат в Should следующей версии).

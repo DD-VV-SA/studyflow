@@ -1,0 +1,75 @@
+→ Read frontend/src/test/fixtures.ts
+→ Read frontend/src/test/setup.ts
+→ Read frontend/package.json
+→ Read frontend/src/pages/SummaryPage.tsx
+→ Read frontend/src/pages/CoursesPage.tsx
+## 1. Шаги воспроизведения
+1. Открыть приложение — по умолчанию активна вкладка «Задачи».
+2. Выбрать фильтр, например «Статус» → «Выполнено» (уходит `GET /api/tasks?status=done&limit=20&offset=0`).
+3. Перейти на вкладку «Сводка» или «Дисциплины».
+4. Вернуться на вкладку «Задачи».
+5. Наблюдается: оба селекта снова показывают «Все дисциплины» / «Все статусы», список нефильтрованный, запрос уходит без `status`.
+Ожидаемое поведение (если это действительно баг): выбранный фильтр сохраняется при возврате на экран.
+Уточнение: если под «переходом на страницу» имеется в виду пагинация, баг не воспроизводится — при смене страницы фильтр сохраняется (`TasksPage.tsx:92` через `{ ...query, offset }`, `Pagination.tsx:27`). Значит, речь о переключении вкладок.
+## 2. Вероятная причина в коде
+- `frontend/src/App.tsx:36` — `TasksPage` монтируется условно: `{screen === 'tasks' && <TasksPage ... />}`. При переходе на другую вкладку компонент размонтируется.
+- `frontend/src/pages/TasksPage.tsx:26` — состояние фильтра и страницы хранится только в локальном `useState<TasksQuery>`. При размонтировании оно уничтожается, при возврате создаётся заново `{ filter: {}, offset: 0 }`.
+- `frontend/src/components/tasks/TaskFilters.tsx:10-11,19,27` — селекты полностью контролируемые: их значение берётся из `value` (`query.filter`). После повторного монтирования туда приходит пустой объект, поэтому форма визуально «сбрасывается».
+- `frontend/src/hooks/useRemote.ts` — не причина: он лишь перезагружает данные по текущим `params`; проблема в том, что `params` после размонтирования новые.
+- `docs/adr/0002-frontend-state.md` прямо фиксирует, что каждая страница хранит фильтры в `useState`, а при переходе между вкладками данные грузятся заново.
+## 3. Регресс-тест, падающий до исправления
+Предлагаемый файл: `frontend/src/__tests__/App.test.tsx` (сейчас такого теста нет).
+```tsx
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../App'
+import { api } from '../api/client'
+import { course, summary, task } from '../test/fixtures'
+vi.mock('../api/client', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../api/client')>()
+  return {
+    ...real,
+    api: {
+      listTasks: vi.fn(),
+      listCourses: vi.fn(),
+      getSummary: vi.fn(),
+      createTask: vi.fn(),
+      updateTask: vi.fn(),
+      deleteTask: vi.fn(),
+      createCourse: vi.fn(),
+      renameCourse: vi.fn(),
+      deleteCourse: vi.fn(),
+    },
+  }
+})
+const mocked = vi.mocked(api)
+describe('App: фильтры задач при переключении вкладок', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocked.listCourses.mockResolvedValue({ items: [course()], total: 1 })
+    mocked.listTasks.mockResolvedValue({ items: [task()], total: 1 })
+    mocked.getSummary.mockResolvedValue(summary())
+  })
+  it('сохраняет фильтр после возврата на вкладку «Задачи»', async () => {
+    render(<App />)
+    await screen.findByText('Лабораторная 1')
+    await userEvent.selectOptions(screen.getByLabelText('Статус'), 'done')
+    expect(mocked.listTasks).toHaveBeenLastCalledWith({ status: 'done' }, 20, 0)
+    await userEvent.click(screen.getByRole('button', { name: 'Сводка' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Задачи' }))
+    expect(screen.getByLabelText('Статус')).toHaveValue('done')
+    await waitFor(() =>
+      expect(mocked.listTasks).toHaveBeenLastCalledWith({ status: 'done' }, 20, 0),
+    )
+  })
+})
+```
+До исправления тест упадёт на двух проверках: после возврата селект имеет значение `''` вместо `'done'`, а последний вызов `listTasks` — `({}, 20, 0)` вместо `({ status: 'done' }, 20, 0)`.
+## 4. Оценка: код или требования
+Формально это **пробел в требованиях**, а не нарушение текущей спецификации:
+- `docs/PRD.md` (FR-005, FR-007, FR-008) описывает только серверную фильтрацию и пагинацию, но не сохранение фильтра при навигации.
+- `docs/SCREENS.md` описывает состояния экрана «Задачи», но не поведение фильтров между вкладками.
+- `docs/adr/0002-frontend-state.md` осознанно выбирает page-local `useState` и допускает перезагрузку данных при смене вкладок.
+То есть код ведёт себя предсказуемо в рамках принятого ADR. Если продукт ожидает, что фильтр должен «переживать» переход между вкладками, сначала нужно зафиксировать это в требованиях (например, дополнить FR-005/FR-008 или раздел «Экраны»), а затем исправить код: поднять состояние фильтра в `App`/общий store либо не размонтировать `TasksPage` при смене вкладки.
+Файлы не изменялись. Для проверки после добавления теста: `cd frontend && npx tsc --noEmit && npm test -- --run`.

@@ -1,0 +1,45 @@
+- `frontend/src/App.tsx:36` — экраны рендерятся условно (`{screen === 'tasks' && <TasksPage …/>}`). При уходе с вкладки `TasksPage` размонтируется.
+- `frontend/src/pages/TasksPage.tsx:26` — фильтр хранится в локальном `useState<TasksQuery>({ filter: {}, offset: 0 })` и при новом монтировании инициализируется пустым.
+- `frontend/src/components/tasks/TaskFilters.tsx:19,27` — `Select` полностью контролируемый: его значение берётся из `value` (`query.filter`), поэтому форма показывает сброшенное состояние.
+Побочно: после возврата данные задач и дисциплин ещё и перезапрашиваются (`useRemote`), но сброс именно формы вызван потерей локального состояния.
+## 3) Регресс-тест (падал бы до исправления)
+Проверять надо на уровне `App`, потому что баг проявляется только при смене вкладок:
+```tsx
+// frontend/src/App.test.tsx
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { api } from './api/client'
+import App from './App'
+import { course, task, summary } from './test/fixtures'
+vi.mock('./api/client', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./api/client')>()
+  return { ...real, api: { listTasks: vi.fn(), listCourses: vi.fn(), getSummary: vi.fn() } }
+})
+const mocked = vi.mocked(api)
+describe('App: фильтры задач', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocked.listCourses.mockResolvedValue({ items: [course()], total: 1 })
+    mocked.listTasks.mockResolvedValue({ items: [task()], total: 1 })
+    mocked.getSummary.mockResolvedValue(summary())
+  })
+  it('сохраняет фильтр после перехода на другую вкладку и обратно', async () => {
+    render(<App />)
+    await screen.findByText('Лабораторная 1')
+    await userEvent.selectOptions(screen.getByLabelText('Статус'), 'done')
+    await userEvent.click(screen.getByRole('button', { name: 'Сводка' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Задачи' }))
+    await screen.findByText('Лабораторная 1')
+    expect(screen.getByLabelText('Статус')).toHaveValue('done')
+  })
+})
+```
+До исправления тест падает на последней строке: фактическое значение `''` вместо `'done'`.
+## 4) Код или требования?
+Это пробел **в требованиях**, а не дефект кода:
+- PRD FR-005 / FR-008 описывают только фильтрацию на сервере и совместную работу фильтров; про сохранение между вкладками там ничего нет.
+- Раздел 10 PRD и `docs/SCREENS.md` задают состояния экрана, но не требуют сохранять фильтры при навигации.
+- `docs/adr/0002-frontend-state.md` прямо выбирает хранение состояния в странице и принимает как следствие повторную загрузку данных при переходе между вкладками.
+То есть код делает ровно то, что спроектировано. Если поведение считается багом, нужно сначала добавить требование (кандидат в Should — это уже отмечено в `CHANGELOG.md`, раздел Unreleased). Варианты исправления: поднять `query` в `App`, хранить фильтр в URL (`?status=done`) или в `sessionStorage`.
+Ничего не изменял.

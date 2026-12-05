@@ -61,7 +61,9 @@ cd frontend && npm run gen:api                          # перегенерир
 | [docs/SCREENS.md](docs/SCREENS.md) | экраны, макеты, состояния |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/adr/](docs/adr/) | архитектура и решения |
 | [docs/traceability.md](docs/traceability.md) | требование → код → тест |
-| [docs/prompts.md](docs/prompts.md) | журнал промптов по всем ЛР |
+| [docs/prompts.md](docs/prompts.md) | журнал промптов по всем ЛР и сеансы OpenCode |
+| [docs/Отчёт_ЛР5-8.md](docs/Отчёт_ЛР5-8.md) | отчёт по ЛР 5–8 по шаблону курса |
+| [docs/experiment.md](docs/experiment.md) | эксперимент ЛР6 «с требованиями и без» |
 | [docs/reviews/](docs/reviews/) | ревью, аудит, ручные сценарии, отчёты ЛР7–ЛР8 |
 | [docs/CI.md](docs/CI.md), [docs/MAINTENANCE.md](docs/MAINTENANCE.md) | CI и сопровождение |
 | [docs/incidents/](docs/incidents/) | постмортемы |
